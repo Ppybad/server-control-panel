@@ -1,0 +1,20 @@
+<div class="mb-3">{% include 'shareplex/_etapas.html' with etapas=estrella.propias %}</div>
+<div class="table-responsive">
+    <table class="table align-middle">
+        <thead><tr><th>Conexión</th><th>Ida</th><th>Vuelta</th><th class="text-end">Pendientes</th><th class="text-end">Errores</th></tr></thead>
+        <tbody>
+            {% for c in estrella.conexiones %}
+            <tr>
+                <td class="text-nowrap">
+                    <span class="status-indicator {{ c.nivel.clase }}"></span><a href="{% url 'shareplex_conexion' central.pk c.destino %}" class="fw-bold">{{ c.destino }}</a>
+                    <div class="small text-muted">{{ c.nivel.etiqueta }}</div>
+                </td>
+                <td>{% include 'shareplex/_etapas.html' with etapas=c.ida %}</td>
+                <td>{% include 'shareplex/_etapas.html' with etapas=c.vuelta %}</td>
+                <td class="text-end">{{ c.pendientes }}</td>
+                <td class="text-end">{{ c.errores }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>

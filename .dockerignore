@@ -1,0 +1,24 @@
+# Secretos: se pasan al ejecutar el contenedor, nunca dentro de la imagen
+.env
+.env.*
+
+# Datos locales (la base SQLite guarda credenciales de los hosts)
+db.sqlite3
+db.sqlite3-journal
+*.log
+*.log.*
+
+# Git, entornos virtuales y cachés
+.git
+.gitignore
+venv/
+env/
+.venv/
+**/__pycache__
+**/*.py[cod]
+
+# IDEs y herramientas
+.vscode/
+.idea/
+.trae/
+.agents/

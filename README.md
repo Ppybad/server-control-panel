@@ -40,19 +40,31 @@ Sigue estos pasos para configurar el entorno de desarrollo en tu máquina local.
     pip install -r requirements.txt
     ```
 
-5.  **Configurar Base de Datos**
+5.  **Definir los secretos en `.env`**
+    Crea un archivo `.env` en la raíz del proyecto (no se sube a Git) con:
+    ```
+    SECRET_KEY=<clave-generada>
+    DB_PASSWORD=<password-de-postgres>
+    ```
+    Para abrir el panel con una IP en vez de `localhost`, añade `ALLOWED_HOSTS=localhost,127.0.0.1,<ip>`.
+    `SECRET_KEY` es obligatoria; `DB_PASSWORD` solo hace falta con PostgreSQL. Para generar una clave:
+    ```bash
+    python -c "import secrets; print(secrets.token_urlsafe(64))"
+    ```
+
+6.  **Configurar Base de Datos**
     Aplica las migraciones iniciales para crear la base de datos SQLite (por defecto).
     ```bash
     python manage.py migrate
     ```
 
-6.  **Crear Superusuario (Opcional)**
+7.  **Crear Superusuario (Opcional)**
     Para acceder al admin de Django.
     ```bash
     python manage.py createsuperuser
     ```
 
-7.  **Ejecutar el Servidor**
+8.  **Ejecutar el Servidor**
     ```bash
     python manage.py runserver
     ```
@@ -307,6 +319,24 @@ python servidores/snmp_worker.py 10.63.17.147 public 161
 - **Acceso UI**:
   - `monitoreo/host/<id>/` para SNMP
   - `monitoreo/host/<id>/celery/` para Celery/SSH
+
+---
+
+## 🔀 Monitor de SharePlex
+
+Sección de **solo lectura** en `/shareplex/` (app `shareplex`). Cada botón ejecuta un solo comando en la central: `show`, `qstatus` o `show log reverse`.
+
+1. Registra la central como host **SSH** en Navegación.
+2. En SharePlex, registra la central con su puerto, la ruta de `sp_ctrl` y el `SP_SYS_VARDIR`.
+3. Pulsa **Ver procesos** y **Ver colas** para formar la estrella. No hay consultas automáticas: solo se conecta al pulsar un botón.
+
+- Para ver otro servidor, entra en él y pulsa **Conectar** con su usuario. La orden se envía por la entrada estándar como `show on usuario/contraseña@servidor:puerto` (si hay signos especiales, contestando a las preguntas de `sp_ctrl`). La sesión se guarda solo en memoria (`accesos.py`) y se cierra con **Cerrar sesión**, tras 15 minutos sin uso o al reiniciar. El historial dura 7 días.
+- `sp_ctrl` se usa siempre sin terminal: con ella se queda parado tras la portada.
+- Rojo: proceso con error, o pendientes de 10 minutos o más. Gris: sin datos o lectura caducada.
+- Módulos: `consulta.py` (SSH), `lector.py` (interpreta las salidas), `conexiones.py` (estrella y colores), `monitor.py` (historial y estado), `resumen.py` (agrupa eventos y ordena por gravedad).
+- Las consultas complementarias (`extras.py`) aparecen en su sección: detalle en Procesos, base de estado en Eventos, y las tarjetas Tablas replicadas e Información del sistema. `show post` se excluye porque muestra SQL con posibles datos personales.
+- **Limpiar** oculta en el panel los eventos ya leídos; no borra nada en SharePlex.
+- Pruebas: `python manage.py test`
 
 ---
 

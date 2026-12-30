@@ -52,6 +52,11 @@ class HostForm(forms.ModelForm):
         if puerto_conexion is not None and (puerto_conexion <= 0 or puerto_conexion > 65535):
             self.add_error('puerto_conexion', 'El puerto de conexión debe estar entre 1 y 65535.')
 
+        # Al editar, una contraseña vacía conserva la guardada (nunca se envía al navegador)
+        if not password and self.instance.pk:
+            password = self.instance.password
+            cleaned['password'] = password
+
         # Requerir credenciales para conexiones remotas
         if tipo in ['winrm', 'ssh']:
             if not usuario:

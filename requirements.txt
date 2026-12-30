@@ -1,8 +1,11 @@
 Django>=5.0,<6.0
-paramiko>=3.0
+# paramiko 5 ya no admite ssh-rsa, lo único que ofrecen los servidores con OpenSSH antiguo
+paramiko>=3.5,<5
 pywinrm>=0.4
 requests>=2.30
 pysnmp>=4.4.12
 psycopg2-binary>=2.9
 celery>=5.4
 redis>=5.0
+packaging>=24.0
+python-dotenv>=1.0

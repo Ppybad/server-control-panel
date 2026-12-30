@@ -1,0 +1,10 @@
+{% for g in grupos %}
+<div class="border-bottom py-2">
+    <span class="badge {% if g.nivel == 'Error' %}bg-danger{% elif g.nivel == 'Warning' %}bg-warning text-dark{% else %}bg-secondary{% endif %}">{{ g.nivel }}</span>
+    {% if g.destino %}<strong>{{ g.destino }}</strong>{% endif %}
+    {{ g.titulo|default:g.texto }}
+    {% if g.veces > 1 %}<span class="badge bg-light text-dark border">{{ g.veces }} veces</span>{% endif %}
+    <span class="small text-muted text-nowrap">{% if g.veces > 1 %}{{ g.primera|date:"d/m H:i:s" }} – {{ g.ultima|date:"H:i:s" }}{% else %}{{ g.ultima|date:"d/m H:i:s" }}{% endif %}</span>
+    {% if g.titulo %}<div class="small text-muted text-break">{{ g.texto }}</div>{% endif %}
+</div>
+{% endfor %}

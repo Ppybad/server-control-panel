@@ -1,0 +1,92 @@
+{% extends 'servidores/base.html' %}
+
+{% block title %}SharePlex{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="text-secondary mb-0"><i class="fas fa-project-diagram me-2"></i>SharePlex</h2>
+</div>
+<div class="row">
+    <div class="col-lg-5 mb-4">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0 text-primary">
+                    <i class="fas fa-network-wired me-2"></i>{% if editando %}Editar {{ editando.nombre }}{% else %}Registrar central{% endif %}
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if not hay_hosts_ssh %}
+                <div class="alert alert-warning">
+                    Primero registra el servidor central como host de tipo <strong>SSH</strong> en
+                    <a href="{% url 'navegacion' %}">Navegación</a>.
+                </div>
+                {% endif %}
+                <form method="post">
+                    {% csrf_token %}
+                    {% for campo in form %}
+                    <div class="mb-3">
+                        <label class="form-label fw-bold" for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+                        {{ campo }}
+                        {% if campo.help_text %}<div class="form-text">{{ campo.help_text }}</div>{% endif %}
+                        {% if campo.errors %}
+                        <div class="alert alert-danger mt-1 py-1 px-2">{{ campo.errors }}</div>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                    <div class="text-end">
+                        {% if editando %}
+                        <a href="{% url 'shareplex_inicio' %}" class="btn btn-secondary">Cancelar</a>
+                        {% endif %}
+                        <button type="submit" class="btn btn-primary"><i class="fas fa-save me-1"></i>Guardar</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-7 mb-4">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0 text-dark"><i class="fas fa-server me-2"></i>Centrales registradas</h5>
+            </div>
+            <div class="list-group list-group-flush">
+                {% for central in centrales %}
+                <div class="list-group-item d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="fw-semibold">{{ central.nombre }}</div>
+                        <div class="small text-muted">
+                            {{ central.host.nombre }} · {{ central.host.ip_host }} · Puerto {{ central.puerto }}
+                        </div>
+                        <div class="small text-muted font-monospace">{{ central.ruta_sp_ctrl }}{% if central.vardir %} · {{ central.vardir }}{% endif %}</div>
+                        {% if central.notas %}<div class="small">{{ central.notas }}</div>{% endif %}
+                    </div>
+                    <div class="text-nowrap ms-3">
+                        <a href="{% url 'shareplex_central' central.pk %}" class="btn btn-sm btn-primary">
+                            <i class="fas fa-project-diagram me-1"></i>Ver
+                        </a>
+                        <a href="{% url 'shareplex_editar' central.pk %}" class="btn btn-sm btn-outline-secondary" title="Editar">
+                            <i class="fas fa-edit"></i>
+                        </a>
+                        <form method="post" action="{% url 'shareplex_eliminar' central.pk %}" id="eliminar-{{ central.pk }}" class="d-inline">
+                            {% csrf_token %}
+                            <button type="button" class="btn btn-sm btn-outline-danger" title="Eliminar"
+                                    data-confirm="true"
+                                    data-confirm-form="eliminar-{{ central.pk }}"
+                                    data-confirm-variant="danger"
+                                    data-confirm-title="Eliminar central"
+                                    data-confirm-message="¿Eliminar la central {{ central.nombre }}? El host se conserva.">
+                                <i class="fas fa-trash-alt"></i>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="list-group-item text-muted">Aún no hay centrales registradas.</div>
+                {% endfor %}
+            </div>
+            <div class="card-footer bg-white small text-muted">
+                El panel solo consulta SharePlex, y únicamente cuando pulsas un botón.
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

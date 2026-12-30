@@ -1,0 +1,78 @@
+{% load i18n %}{% for t in tarjetas %}
+<details class="card shadow-sm mb-3" id="{{ t.clave }}"{% if t.abierta %} open{% endif %}>
+    <summary class="card-header bg-white">
+        <i class="fas {{ t.icono }} text-primary mx-1"></i><strong>{{ t.clave|capfirst }}</strong>
+        {% if t.problemas %}<span class="badge bg-danger">{{ t.problemas }} por revisar</span>{% else %}<span class="badge bg-success">Sin problemas</span>{% endif %}
+        <span class="small text-muted">leído {{ t.fecha|date:"d/m H:i:s" }}, hace {% language "es" %}{{ t.fecha|timesince }}{% endlanguage %}</span>
+    </summary>
+    <div class="card-body" style="max-height: 520px; overflow: auto">
+        {% if extras and t.clave == 'procesos' %}{% include 'shareplex/_extras.html' with lista=extras.procesos etiqueta='Más detalle de:' %}
+        {% elif extras and t.clave == 'eventos' %}{% include 'shareplex/_extras.html' with lista=extras.eventos etiqueta='Ver también:' %}{% endif %}
+        {% if t.clave == 'eventos' %}
+        <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-2">
+            <span class="small text-muted">{% if t.ultimo_evento %}El evento más reciente que devolvió SharePlex es de las {{ t.ultimo_evento|date:"H:i:s" }}.{% else %}No hay eventos nuevos.{% endif %}</span>
+            <form method="post" action="{% url 'shareplex_eventos' central.pk %}">
+                {% csrf_token %}
+                {% if extras and t.filas %}<button type="submit" name="accion" value="limpiar" class="btn btn-sm btn-outline-secondary"><i class="fas fa-broom me-1"></i>Limpiar</button>{% endif %}
+                {% if extras and central.eventos_ocultos_hasta %}<button type="submit" name="accion" value="mostrar" class="btn btn-sm btn-outline-secondary">Mostrar los limpiados</button>{% endif %}
+            </form>
+        </div>
+        {% include 'shareplex/_eventos_por_gravedad.html' with grupos=t.filas %}
+        {% else %}
+        <input type="search" class="form-control form-control-sm mb-2" data-buscar placeholder="Buscar servidor, proceso o estado" aria-label="Buscar en {{ t.clave }}">
+        <table class="table table-sm align-middle mb-0" data-ordenable>
+            {% if t.clave == 'procesos' %}
+            <thead><tr><th>Estado</th><th>Servidor</th><th>Proceso</th><th>Qué hace</th><th>Origen</th><th>Destino</th></tr></thead>
+            <tbody>{% for f in t.filas %}
+            <tr>
+                <td data-valor="{{ f.nivel.gravedad }}{{ f.dato.estado }}"><span class="status-indicator {{ f.nivel.clase }}" title="{{ f.nivel.etiqueta }}"></span>{{ f.dato.estado }}</td>
+                <td class="fw-semibold">{{ f.servidor }}</td><td data-valor="{{ f.paso }}">{{ f.dato.tipo }}</td><td>{{ f.explicacion }}</td>
+                <td class="small text-muted">{{ f.dato.origen }}</td><td class="small text-muted">{{ f.dato.destino }}</td>
+            </tr>{% endfor %}</tbody>
+            {% else %}
+            <thead><tr><th>Estado</th><th>Servidor</th><th>Qué contiene</th><th class="text-end">Pendientes</th><th class="text-end">Antigüedad</th><th>Cola</th></tr></thead>
+            <tbody>{% for f in t.filas %}
+            <tr>
+                <td data-valor="{{ f.nivel.gravedad }}"><span class="status-indicator {{ f.nivel.clase }}"></span>{{ f.nivel.etiqueta }}</td>
+                <td class="fw-semibold">{{ f.servidor }}</td><td>{{ f.explicacion }}</td>
+                <td class="text-end" data-valor="{{ f.dato.pendientes|default_if_none:-1 }}">{{ f.dato.pendientes|default_if_none:"—" }}</td>
+                <td class="text-end" data-valor="{% if f.dato.pendientes %}{{ f.dato.pendientes_edad_min }}{% else %}-1{% endif %}">{% if f.dato.pendientes %}{{ f.dato.pendientes_edad_min }} min{% else %}—{% endif %}</td>
+                <td class="small text-muted">{{ f.dato.nombre }} ({{ f.dato.tipo }})</td>
+            </tr>{% endfor %}</tbody>
+            {% endif %}
+        </table>
+        {% endif %}
+        <details class="mt-3"><summary class="small text-muted">Ver el texto original de <code>{{ t.comando }}</code></summary><pre class="small mb-0">{{ t.texto }}</pre></details>
+    </div>
+</details>
+{% endfor %}
+<style>
+    [data-ordenable] th button { all: unset; cursor: pointer; }
+    [data-ordenable] th button:focus-visible { outline: 2px solid #667eea; }
+    [data-ordenable] th button::after { content: " ↕"; color: #adb5bd; }
+    [data-ordenable] th[aria-sort=ascending] button::after { content: " ↑"; color: inherit; }
+    [data-ordenable] th[aria-sort=descending] button::after { content: " ↓"; color: inherit; }
+</style>
+<script>
+document.querySelectorAll('[data-ordenable]').forEach(tabla => {
+    const cuerpo = tabla.tBodies[0], titulos = [...tabla.tHead.rows[0].cells];
+    const valor = (fila, i) => fila.cells[i].dataset.valor ?? fila.cells[i].textContent.trim();
+    titulos.forEach((titulo, i) => {
+        const boton = document.createElement('button');
+        boton.type = 'button';
+        boton.append(...titulo.childNodes);
+        titulo.append(boton);
+        boton.addEventListener('click', () => {
+            const signo = titulo.ariaSort === 'ascending' ? -1 : 1;
+            titulos.forEach(t => t.removeAttribute('aria-sort'));
+            titulo.setAttribute('aria-sort', signo > 0 ? 'ascending' : 'descending');
+            cuerpo.append(...[...cuerpo.rows].sort((a, b) =>
+                signo * valor(a, i).localeCompare(valor(b, i), 'es', {numeric: true})));
+        });
+    });
+    tabla.parentElement.querySelector('[data-buscar]').addEventListener('input', e => {
+        const texto = e.target.value.trim().toLowerCase();
+        for (const fila of cuerpo.rows) fila.hidden = !fila.textContent.toLowerCase().includes(texto);
+    });
+});
+</script>

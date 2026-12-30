@@ -6,6 +6,9 @@ ENV PYTHONUNBUFFERED=1
 WORKDIR /app
 
 # Instalamos herramientas de red y cliente SSH
+# Espejo rápido de Debian: deb.debian.org descarga muy lento desde esta red
+RUN sed -i 's,http://deb.debian.org/debian$,http://cloudflaremirrors.com/debian,' /etc/apt/sources.list.d/debian.sources
+
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential \
     openssh-client \

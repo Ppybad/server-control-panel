@@ -19,5 +19,6 @@ from django.urls import path, include
 
 urlpatterns = [
     path('admin/', admin.site.urls),
+    path('shareplex/', include('shareplex.urls')),
     path('', include('servidores.urls')),
 ]

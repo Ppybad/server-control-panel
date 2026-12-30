@@ -1,0 +1,5 @@
+{% regroup grupos by importante as partes %}
+{% for parte in partes %}
+{% if parte.grouper %}{% include 'shareplex/_eventos.html' with grupos=parte.list %}
+{% else %}<details class="mt-2"><summary class="small">Avisos informativos ({{ parte.list|length }})</summary>{% include 'shareplex/_eventos.html' with grupos=parte.list %}</details>{% endif %}
+{% endfor %}

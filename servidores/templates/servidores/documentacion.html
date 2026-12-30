@@ -265,6 +265,259 @@
                 </div>
             </div>
         </div>
+
+        <div class="card shadow-sm mb-4" id="shareplex">
+            <div class="card-header bg-white py-3">
+                <h5 class="card-title mb-0 text-primary"><i class="fas fa-project-diagram me-2"></i>Comandos de SharePlex</h5>
+            </div>
+            <div class="card-body">
+                <p class="text-muted">La seccion <a href="{% url 'shareplex_inicio' %}">SharePlex</a> solo consulta y no hace nada automatico: cada comando se ejecuta al pulsar su boton.</p>
+                <h6>Lo que ejecuta el panel</h6>
+                <div class="table-responsive">
+                    <table class="table table-bordered table-hover">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width: 22%">Boton</th>
+                                <th style="width: 38%">Comando en sp_ctrl</th>
+                                <th style="width: 40%">Descripcion</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>Ver procesos</strong></td>
+                                <td><code>show</code></td>
+                                <td>Estado de Capture, Read, Export, Import y Post en la central.</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Ver colas</strong></td>
+                                <td><code>qstatus</code></td>
+                                <td>Mensajes pendientes y antiguedad de cada cola en la central.</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Ver eventos</strong></td>
+                                <td><code>show log reverse</code></td>
+                                <td>Lo mas reciente del registro de eventos de la central.</td>
+                            </tr>
+                            <tr>
+                                <td>Otro servidor: <strong>Conectar</strong></td>
+                                <td><code>show on &lt;servidor&gt;:&lt;puerto&gt;</code><br><code>qstatus on &lt;servidor&gt;:&lt;puerto&gt;</code></td>
+                                <td>Se entra desde el circulo de la estrella con el usuario de ese servidor. Un solo intento.</td>
+                            </tr>
+                            <tr>
+                                <td>Otro servidor: <strong>Ver procesos, colas y eventos</strong></td>
+                                <td><code>show on &lt;servidor&gt;:&lt;puerto&gt;</code><br><code>qstatus on &lt;servidor&gt;:&lt;puerto&gt;</code><br><code>show log reverse on &lt;servidor&gt;:&lt;puerto&gt;</code></td>
+                                <td>Los mismos botones que en la central, mientras la sesion esta abierta.</td>
+                            </tr>
+                            <tr>
+                                <td>Otro servidor: <strong>Cerrar sesion</strong></td>
+                                <td>Ninguno</td>
+                                <td>Olvida la contrasena. Tambien se cierra sola tras 15 minutos sin uso o al reiniciar el panel. La contrasena solo esta en memoria, nunca en la base.</td>
+                            </tr>
+                            <tr>
+                                <td>Procesos: <strong>Mas detalle</strong></td>
+                                <td><code>show capture</code><br><code>show read</code><br><code>show export</code><br><code>show import</code></td>
+                                <td>Detalle de cada tipo de proceso.</td>
+                            </tr>
+                            <tr>
+                                <td>Eventos: <strong>Eventos importantes</strong></td>
+                                <td><code>show statusdb</code></td>
+                                <td>Lo que SharePlex guarda en su base de estado.</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Tablas replicadas</strong></td>
+                                <td><code>show sync</code><br><code>list config</code><br><code>show config</code><br><code>view config &lt;nombre&gt;</code></td>
+                                <td>Tablas desincronizadas, configuraciones, cual esta activa y que tablas contiene.</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Informacion del sistema</strong></td>
+                                <td><code>status</code><br><code>lstatus</code><br><code>orainfo</code><br><code>job status</code><br><code>list param</code></td>
+                                <td>Resumen, estado completo, instancias de Oracle, trabajos de comparacion o copia y parametros.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <h6 class="mt-3">Comandos de sp_ctrl y si estan en el panel</h6>
+                <div class="table-responsive">
+                    <table class="table table-bordered table-hover">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width: 18%">Grupo</th>
+                                <th style="width: 47%">Comandos</th>
+                                <th style="width: 15%">Tipo</th>
+                                <th style="width: 20%">En el panel</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Estado</td>
+                                <td><code>show, qstatus, show log</code></td>
+                                <td><span class="badge bg-info text-dark">Solo consulta</span></td>
+                                <td><span class="badge bg-success">Incluido</span> Botones de arriba</td>
+                            </tr>
+                            <tr>
+                                <td>Estado</td>
+                                <td><code>show capture | read | export | import</code></td>
+                                <td><span class="badge bg-info text-dark">Solo consulta</span></td>
+                                <td><span class="badge bg-success">Incluido</span> Procesos</td>
+                            </tr>
+                            <tr>
+                                <td>Estado</td>
+                                <td><code>show statusdb</code></td>
+                                <td><span class="badge bg-info text-dark">Solo consulta</span></td>
+                                <td><span class="badge bg-success">Incluido</span> Eventos</td>
+                            </tr>
+                            <tr>
+                                <td>Estado</td>
+                                <td><code>status, lstatus, job status, orainfo</code></td>
+                                <td><span class="badge bg-info text-dark">Solo consulta</span></td>
+                                <td><span class="badge bg-success">Incluido</span> Informacion del sistema</td>
+                            </tr>
+                            <tr>
+                                <td>Estado</td>
+                                <td><code>show post</code></td>
+                                <td><span class="badge bg-info text-dark">Solo consulta</span></td>
+                                <td><span class="badge bg-secondary">No incluido</span> Muestra la ultima sentencia SQL, que puede llevar datos personales.</td>
+                            </tr>
+                            <tr>
+                                <td>Configuracion</td>
+                                <td><code>show sync, show config, list config, view config</code></td>
+                                <td><span class="badge bg-info text-dark">Solo consulta</span></td>
+                                <td><span class="badge bg-success">Incluido</span> Tablas replicadas</td>
+                            </tr>
+                            <tr>
+                                <td>Configuracion</td>
+                                <td><code>list param</code></td>
+                                <td><span class="badge bg-info text-dark">Solo consulta</span></td>
+                                <td><span class="badge bg-success">Incluido</span> Informacion del sistema</td>
+                            </tr>
+                            <tr>
+                                <td>Configuracion</td>
+                                <td><code>create | edit | activate | deactivate config</code><br><code>set param, reset param</code></td>
+                                <td><span class="badge bg-warning text-dark">Modifica</span></td>
+                                <td><span class="badge bg-secondary">No incluido</span></td>
+                            </tr>
+                            <tr>
+                                <td>Procesos</td>
+                                <td><code>start, stop, shutdown, flush, abort service</code></td>
+                                <td><span class="badge bg-warning text-dark">Modifica</span></td>
+                                <td><span class="badge bg-secondary">No incluido</span></td>
+                            </tr>
+                            <tr>
+                                <td>Sincronizacion</td>
+                                <td><code>compare, repair, copy, append, reconcile</code></td>
+                                <td><span class="badge bg-warning text-dark">Modifica</span></td>
+                                <td><span class="badge bg-secondary">No incluido</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <h6 class="mt-3">Utilidades y scripts de SharePlex</h6>
+                <p class="text-muted">Se ejecutan en el servidor, fuera de <code>sp_ctrl</code>. <strong>El panel no usa ninguna</strong>; esta lista es solo de referencia.</p>
+                <div class="alert alert-danger"><strong>Las de "Borra datos" no se pueden deshacer.</strong> Detienen la replicacion y obligan a reactivarla. Solo debe usarlas el DBA.</div>
+                <div class="table-responsive">
+                    <table class="table table-bordered table-hover">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width: 20%">Utilidad</th>
+                                <th style="width: 47%">Para que sirve</th>
+                                <th style="width: 15%">Tipo</th>
+                                <th style="width: 18%">En el panel</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><code>qview</code></td>
+                                <td>Inspecciona y mantiene colas. <code>list</code> solo las muestra; <code>trim</code> elimina subcolas obsoletas; <code>otrans</code> y <code>fullrb</code> crean un rollback completo. Quest pide no usarla por primera vez sin su soporte.</td>
+                                <td><span class="badge bg-warning text-dark">Modifica</span></td>
+                                <td><span class="badge bg-secondary">No incluido</span></td>
+                            </tr>
+                            <tr>
+                                <td><code>show_scn</code></td>
+                                <td>Muestra los SCN de Oracle necesarios para reanudar la replicacion en una recuperacion. Se ejecuta en el destino.</td>
+                                <td><span class="badge bg-info text-dark">Solo consulta</span></td>
+                                <td><span class="badge bg-secondary">No incluido</span></td>
+                            </tr>
+                            <tr>
+                                <td><code>show_last_posted</code></td>
+                                <td>Muestra el ultimo LSN aplicado. Es para PostgreSQL y requiere detener Post.</td>
+                                <td><span class="badge bg-info text-dark">Solo consulta</span></td>
+                                <td><span class="badge bg-secondary">No incluido</span></td>
+                            </tr>
+                            <tr>
+                                <td><code>sp-bininfo</code></td>
+                                <td>Lista los parches (one-off) instalados, para revisarlos antes de actualizar.</td>
+                                <td><span class="badge bg-info text-dark">Solo consulta</span></td>
+                                <td><span class="badge bg-secondary">No incluido</span></td>
+                            </tr>
+                            <tr>
+                                <td><code>socket_test</code></td>
+                                <td>Prueba si la red o un firewall bloquean la comunicacion entre origen y destino, sobre todo para compare y repair.</td>
+                                <td><span class="badge bg-info text-dark">Solo consulta</span></td>
+                                <td><span class="badge bg-secondary">No incluido</span></td>
+                            </tr>
+                            <tr>
+                                <td><code>sp_security</code></td>
+                                <td>Activa, desactiva o muestra (<code>--show</code>) el cifrado SSL/TLS entre servidores.</td>
+                                <td><span class="badge bg-warning text-dark">Modifica</span></td>
+                                <td><span class="badge bg-secondary">No incluido</span></td>
+                            </tr>
+                            <tr>
+                                <td><code>sp_wallet</code><br><code>sp_hsm</code></td>
+                                <td>Entregan a SharePlex la clave de Oracle Wallet (o de un HSM) para leer datos cifrados con TDE.</td>
+                                <td><span class="badge bg-warning text-dark">Modifica</span></td>
+                                <td><span class="badge bg-secondary">No incluido</span></td>
+                            </tr>
+                            <tr>
+                                <td><code>provision</code></td>
+                                <td>Cambia el nombre o la IP de un servidor en la configuracion sin reactivarla.</td>
+                                <td><span class="badge bg-warning text-dark">Modifica</span></td>
+                                <td><span class="badge bg-secondary">No incluido</span></td>
+                            </tr>
+                            <tr>
+                                <td><code>create_ignore.sql</code></td>
+                                <td>Crea en la base origen un procedimiento para que una transaccion no se replique.</td>
+                                <td><span class="badge bg-warning text-dark">Modifica</span></td>
+                                <td><span class="badge bg-secondary">No incluido</span></td>
+                            </tr>
+                            <tr>
+                                <td><code>clean_vardir.sh</code></td>
+                                <td>Reinicia el directorio de datos: borra colas, registros y estado, y deja la configuracion desactivada.</td>
+                                <td><span class="badge bg-danger">Borra datos</span></td>
+                                <td><span class="badge bg-secondary">No incluido</span></td>
+                            </tr>
+                            <tr>
+                                <td><code>cleanup.sql</code></td>
+                                <td>Vacia las tablas internas de SharePlex en Oracle.</td>
+                                <td><span class="badge bg-danger">Borra datos</span></td>
+                                <td><span class="badge bg-secondary">No incluido</span></td>
+                            </tr>
+                            <tr>
+                                <td><code>ora_cleansp</code></td>
+                                <td>Limpieza completa en Oracle: desactiva la configuracion y elimina el estado de la replicacion.</td>
+                                <td><span class="badge bg-danger">Borra datos</span></td>
+                                <td><span class="badge bg-secondary">No incluido</span></td>
+                            </tr>
+                            <tr>
+                                <td><code>PG_cleansp</code><br><code>mysql_cleansp</code><br><code>mss_cleansp</code><br><code>mariadb_cleansp</code><br><code>Snowflake_cleansp</code></td>
+                                <td>La misma limpieza para otras bases de datos.</td>
+                                <td><span class="badge bg-danger">Borra datos</span></td>
+                                <td><span class="badge bg-secondary">No incluido</span></td>
+                            </tr>
+                            <tr>
+                                <td><code>SpClient</code></td>
+                                <td>Aparece en el indice de utilidades de Quest, pero no se encontro su descripcion.</td>
+                                <td><span class="badge bg-light text-dark border">Sin confirmar</span></td>
+                                <td><span class="badge bg-secondary">No incluido</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="small text-muted">
+                    Las utilidades disponibles dependen de la version instalada. Fuente: guia de referencia de Quest
+                    (<a href="https://support.quest.com/technical-documents/shareplex/11.4/reference-guide/40" target="_blank" rel="noopener">qview</a>, <a href="https://support.quest.com/technical-documents/shareplex/10.2/reference-guide/29" target="_blank" rel="noopener">limpieza</a>, <a href="https://support.quest.com/technical-documents/shareplex/11.4/reference-guide/42" target="_blank" rel="noopener">seguridad</a>, <a href="https://support.quest.com/technical-documents/shareplex/9.2.7/reference-guide/32" target="_blank" rel="noopener">provision y show_scn</a>).
+                </div>
+            </div>
+        </div>
     </div>
 </div>
 {% endblock %}

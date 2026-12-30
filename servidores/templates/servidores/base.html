@@ -100,6 +100,11 @@
                         </a>
                     </li>
                     <li class="nav-item">
+                        <a class="nav-link" href="{% url 'shareplex_inicio' %}">
+                            <i class="fas fa-project-diagram me-1"></i>SharePlex
+                        </a>
+                    </li>
+                    <li class="nav-item">
                         <a class="nav-link" href="{% url 'herramientas' %}">
                             <i class="fas fa-toolbox me-1"></i>Herramientas
                         </a>
@@ -207,11 +212,14 @@
         const headerEl = document.getElementById('cm-header');
         const acceptBtn = document.getElementById('cm-accept');
         let targetHref = null;
+        let targetForm = null;
         if (modalEl) {
             document.addEventListener('click', function(e){
                 const trigger = e.target.closest('[data-confirm="true"]');
                 if (!trigger) return;
                 e.preventDefault();
+                // data-confirm-form: id de un formulario POST a enviar en lugar de navegar
+                targetForm = document.getElementById(trigger.dataset.confirmForm || '');
                 targetHref = trigger.getAttribute('href') || trigger.dataset.href || '#';
                 const title = trigger.dataset.confirmTitle || 'Confirmación';
                 const message = trigger.dataset.confirmMessage || '¿Deseas continuar?';
@@ -227,7 +235,9 @@
             });
             if (acceptBtn) {
                 acceptBtn.addEventListener('click', function(){
-                    if (targetHref && targetHref !== '#') {
+                    if (targetForm) {
+                        targetForm.requestSubmit();
+                    } else if (targetHref && targetHref !== '#') {
                         if (window.AsyncTracker) {
                             AsyncTracker.show('Navegando','Cargando');
                         }
@@ -301,6 +311,8 @@
             }
         };
         window.AsyncTracker = AsyncTracker;
+        // Al volver con atrás/adelante, el navegador recupera la página con el aviso "Cargando" puesto
+        window.addEventListener('pageshow', function(e){ if(e.persisted) AsyncTracker.hide(); });
         if(cancelBtn){ cancelBtn.addEventListener('click', function(){ AsyncTracker.cancel('Cancelado por el usuario'); }); }
         function renderOps(){
             if(!opsList) return;

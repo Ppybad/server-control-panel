@@ -1,0 +1,296 @@
+SERVIDOR CENTRAL: CENTR1
+
+sp_ctrl (centr1:5100)> show
+
+Process    Source                               Target                 State                   PID
+---------- ------------------------------------ ---------------------- -------------------- ------
+Capture    o.BASE1                                                     Running                2098
+Read       o.BASE1                                                     Running                2123
+Export     Sit01xxx                             srv01                  Running               32357
+Export     Sit02xxxx                            srv02                  Running                4047
+Export     Sit03xxxxxxx                         srv03                  Running                4044
+Export     Sit04xxxxxx                          srv04                  Running                4048
+Export     Sit05xxxx                            srv05                  Running                4041
+Export     Sit06xxx                             srv06                  Running                4042
+Export     Sit07xx                              srv07                  Running                4040
+Export     Sit08xxxx                            srv08                  Running                 731
+Export     Sit09xx                              srv09                  Running                4054
+Export     Sit10xxxxx                           srv10                  Running                8147
+Export     Sit11                                srv11                  Running                4045
+Export     Sit12xxxx                            srv12                  Running                4039
+Export     centr_zona                           centr-zona             Running                4055
+Export     xp_srv99                             srv99                  Running                4049
+Export     xp_centr2                            centr2                 Running                4043
+Export     xp_srv16                             srv16                  Running                4052
+Export     xp_srv17                             srv17                  Running                6112
+Export     xp_srv18                             srv18                  Running                9096
+Export     xp_srv98                             srv98                  Running                4046
+Export     xp_srv20                             srv20                  Running                4051
+Import     srv99                                centr1                 Running               16526
+Import     centr-zona                           centr1                 Running                2902
+Import     centr2                               centr1                 Running                5211
+Import     srv01                                centr1                 Running                3183
+Import     srv16                                centr1                 Running               10974
+Import     srv17                                centr1                 Running                6103
+Import     srv18                                centr1                 Running               14961
+Import     srv02                                centr1                 Running               29557
+Import     srv98                                centr1                 Running                4755
+Import     srv03                                centr1                 Running                4817
+Import     srv20                                centr1                 Running               16110
+Import     srv04                                centr1                 Running                4739
+Import     srv05                                centr1                 Running               18540
+Import     srv06                                centr1                 Running               11159
+Import     srv07                                centr1                 Running                4418
+Import     srv08                                centr1                 Running               16594
+Import     srv09                                centr1                 Running               10692
+Import     srv10                                centr1                 Running                6379
+Import     srv11                                centr1                 Running               15750
+Import     srv12                                centr1                 Running                4169
+Post       o.BAS2-srv99                         o.BASE1                Running                2128
+Post       o.BASE1-centr-zona                   o.BASE1                Running                2904
+Post       o.BASE1-centr2                       o.BASE1                Running                2118
+Post       o.BASE1-srv01                        o.BASE1                Running                8320
+Post       o.BASE1-srv16                        o.BASE1                Running                2113
+Post       o.BASE1-srv17                        o.BASE1                Running                2136
+Post       o.BASE1-srv18                        o.BASE1                Running                2103
+Post       o.BASE1-srv02                        o.BASE1                Running                2117
+Post       o.BASE1-srv98                        o.BASE1                Running                2135
+Post       o.BASE1-srv03                        o.BASE1                Running                2106
+Post       o.BASE1-srv20                        o.BASE1                Running                2112
+Post       o.BASE1-srv04                        o.BASE1                Running                2127
+Post       o.BASE1-srv05                        o.BASE1                Running                2099
+Post       o.BASE1-srv06                        o.BASE1                Running                2124
+Post       o.BASE1-srv07                        o.BASE1                Running                2129
+Post       o.BASE1-srv08                        o.BASE1                Running                2133
+Post       o.BASE1-srv09                        o.BASE1                Running                2109
+Post       o.BASE1-srv10                        o.BASE1                Running                2121
+Post       o.BASE1-srv11                        o.BASE1                Running                2126
+Post       o.BASE1-srv12                        o.BASE1                Running                2132
+
+
+sp_ctrl (centr1:5100)>
+
+
+sp_ctrl (centr1:5100)> qstatus
+
+Queues Statistics for centr1
+  Name:  xp_srv18 (Export queue)
+    Number of messages:      13791 (Age        31 min; Size         18 mb)
+    Backlog (messages):       7586 (Age        11 min)
+
+  Name:  centr_zona (Export queue)
+    Number of messages:       4515 (Age        11 min; Size          7 mb)
+    Backlog (messages):          0 (Age         0 min)
+
+  Name:  srv17 (o.BASE1-o.BASE1) (Post queue)
+    Number of messages:          0 (Age         0 min; Size         34 mb)
+    Backlog (messages):          0 (Age         0 min)
+
+  Name:  srv98 (o.BASE1-o.BASE1) (Post queue)
+    Number of messages:          0 (Age         0 min; Size         29 mb)
+    Backlog (messages):          0 (Age         0 min)
+
+  Name:  Sit09xx (Export queue)
+    Number of messages:       3789 (Age        11 min; Size          8 mb)
+    Backlog (messages):          0 (Age         0 min)
+
+  Name:  srv08 (o.BASE1-o.BASE1) (Post queue)
+    Number of messages:          0 (Age         0 min; Size         31 mb)
+    Backlog (messages):          0 (Age         0 min)
+
+  Name:  srv12 (o.BASE1-o.BASE1) (Post queue)
+    Number of messages:          0 (Age         0 min; Size         18 mb)
+    Backlog (messages):          0 (Age         0 min)
+
+  Name:  xp_srv17 (Export queue)
+    Number of messages:       3678 (Age        11 min; Size         11 mb)
+    Backlog (messages):          0 (Age         0 min)
+
+  Name:  Sit10xxxxx (Export queue)
+    Number of messages:       8798 (Age        15 min; Size         12 mb)
+    Backlog (messages):          0 (Age         0 min)
+
+  Name:  srv07 (o.BASE1-o.BASE1) (Post queue)
+    Number of messages:          0 (Age         0 min; Size         10 mb)
+    Backlog (messages):          0 (Age         0 min)
+
+  Name:  srv99 (o.BAS2-o.BASE1) (Post queue)
+    Number of messages:          0 (Age         0 min; Size         17 mb)
+    Backlog (messages):          0 (Age         0 min)
+
+  Name:  srv04 (o.BASE1-o.BASE1) (Post queue)
+    Number of messages:          0 (Age         0 min; Size         12 mb)
+    Backlog (messages):          0 (Age         0 min)
+
+  Name:  srv11 (o.BASE1-o.BASE1) (Post queue)
+    Number of messages:          0 (Age         0 min; Size         29 mb)
+    Backlog (messages):          0 (Age         0 min)
+
+  Name:  xp_srv16 (Export queue)
+    Number of messages:        132 (Age         0 min; Size          6 mb)
+    Backlog (messages):          0 (Age         0 min)
+
+  Name:  srv06 (o.BASE1-o.BASE1) (Post queue)
+    Number of messages:          0 (Age         0 min; Size         20 mb)
+    Backlog (messages):          0 (Age         0 min)
+
+  Name:  o.BASE1 (Capture queue)
+    Number of messages:          4 (Age         0 min; Size        682 mb)
+    Backlog (messages):          4 (Age         0 min)
+
+  Name:  xp_srv20 (Export queue)
+    Number of messages:       3785 (Age        11 min; Size          9 mb)
+    Backlog (messages):          0 (Age         0 min)
+
+  Name:  srv10 (o.BASE1-o.BASE1) (Post queue)
+    Number of messages:          0 (Age         0 min; Size         16 mb)
+    Backlog (messages):          0 (Age         0 min)
+
+  Name:  srv01 (o.BASE1-o.BASE1) (Post queue)
+    Number of messages:          0 (Age         0 min; Size         34 mb)
+    Backlog (messages):          0 (Age         0 min)
+
+  Name:  Sit01xxx (Export queue)
+    Number of messages:       3789 (Age        11 min; Size         12 mb)
+    Backlog (messages):          0 (Age         0 min)
+
+  Name:  centr2 (o.BASE1-o.BASE1) (Post queue)
+    Number of messages:          0 (Age         0 min; Size         37 mb)
+    Backlog (messages):          0 (Age         0 min)
+
+  Name:  srv02 (o.BASE1-o.BASE1) (Post queue)
+    Number of messages:          0 (Age         0 min; Size         30 mb)
+    Backlog (messages):          0 (Age         0 min)
+
+  Name:  Sit08xxxx (Export queue)
+    Number of messages:       9118 (Age        17 min; Size         11 mb)
+    Backlog (messages):          0 (Age         0 min)
+
+  Name:  xp_srv99 (Export queue)
+    Number of messages:          0 (Age         0 min; Size          2 mb)
+    Backlog (messages):          0 (Age         0 min)
+
+  Name:  Sit04xxxxxx (Export queue)
+    Number of messages:       3787 (Age        11 min; Size          7 mb)
+    Backlog (messages):          0 (Age         0 min)
+
+  Name:  srv16 (o.BASE1-o.BASE1) (Post queue)
+    Number of messages:          0 (Age         0 min; Size         40 mb)
+    Backlog (messages):          0 (Age         0 min)
+
+  Name:  srv20 (o.BASE1-o.BASE1) (Post queue)
+    Number of messages:          0 (Age         0 min; Size         18 mb)
+    Backlog (messages):          0 (Age         0 min)
+
+  Name:  Sit02xxxx (Export queue)
+    Number of messages:       6299 (Age        11 min; Size         11 mb)
+    Backlog (messages):          0 (Age         0 min)
+
+  Name:  xp_srv98 (Export queue)
+    Number of messages:       3785 (Age        11 min; Size          8 mb)
+    Backlog (messages):          0 (Age         0 min)
+
+  Name:  srv09 (o.BASE1-o.BASE1) (Post queue)
+    Number of messages:          0 (Age         0 min; Size         26 mb)
+    Backlog (messages):          0 (Age         0 min)
+
+  Name:  Sit11 (Export queue)
+    Number of messages:       3787 (Age        11 min; Size         12 mb)
+    Backlog (messages):          0 (Age         0 min)
+
+  Name:  Sit03xxxxxxx (Export queue)
+    Number of messages:       6144 (Age        11 min; Size          8 mb)
+    Backlog (messages):          0 (Age         0 min)
+
+  Name:  srv03 (o.BASE1-o.BASE1) (Post queue)
+    Number of messages:          0 (Age         0 min; Size         33 mb)
+    Backlog (messages):          0 (Age         0 min)
+
+  Name:  xp_centr2 (Export queue)
+    Number of messages:       2842 (Age        10 min; Size         14 mb)
+    Backlog (messages):          0 (Age         0 min)
+
+  Name:  Sit06xxx (Export queue)
+    Number of messages:       3111 (Age        11 min; Size          7 mb)
+    Backlog (messages):          0 (Age         0 min)
+
+  Name:  srv18 (o.BASE1-o.BASE1) (Post queue)
+    Number of messages:          0 (Age         0 min; Size        120 mb)
+    Backlog (messages):          0 (Age         0 min)
+
+  Name:  Sit05xxxx (Export queue)
+    Number of messages:       3787 (Age        11 min; Size         10 mb)
+    Backlog (messages):          0 (Age         0 min)
+
+  Name:  Sit07xx (Export queue)
+    Number of messages:       6595 (Age        11 min; Size         10 mb)
+    Backlog (messages):          0 (Age         0 min)
+
+  Name:  Sit12xxxx (Export queue)
+    Number of messages:       6183 (Age        11 min; Size         10 mb)
+    Backlog (messages):          0 (Age         0 min)
+
+  Name:  srv05 (o.BASE1-o.BASE1) (Post queue)
+    Number of messages:          0 (Age         0 min; Size         23 mb)
+    Backlog (messages):          0 (Age         0 min)
+
+  Name:  centr-zona (o.BASE1-o.BASE1) (Post queue)
+    Number of messages:          0 (Age         0 min; Size          1 mb)
+    Backlog (messages):          0 (Age         0 min)
+
+
+sp_ctrl (centr1:5100)>
+
+
+sp_ctrl (centr1:5100)> show log reverse
+
+Info     2026-12-29 11:06:47.533531 21798 681776992 Export connected to import on srv18
+Info     2026-12-29 11:06:46.405795 21798 681776992 Export connected to host on srv18
+Info     2026-12-29 11:06:46.255868 21798 3068008288 Export launched, pid = 21798  (exporting to srv18 queue xp_srv18)
+Info     2026-12-29 11:06:46.254515 2097 3068008288 Export exited with code=1, pid = 9096  (exporting to srv18 queue xp_srv18)
+Error    2026-12-29 11:06:46.252342 9096 132581216 Export: Send_queuedata failed to send message to import - exiting  (exporting to srv18 queue xp_srv18) [module xpt]
+Error    2026-12-29 11:06:46.251788 9096 132581216 Export: Failed to send message mid 1422801686 to sp_mport  (exporting to srv18 queue xp_srv18) [module xpt]
+Error    2026-12-29 11:06:46.251058 9096 132581216 Export: Couldn't write data to socket  (exporting to srv18 queue xp_srv18) [module xpt]
+Error    2026-12-29 11:06:46.250102 9096 132581216 Export: Connection timed out - write error  (exporting to srv18 queue xp_srv18) [module xpt]
+Notice   2026-12-29 10:53:33.653940 14961 3033114464 Import: Queue write recovery complete, 17 duplicate messages skipped , 7516 bytes total  (importing from srv18) [module que]
+Notice   2026-12-29 10:53:33.652841 14961 3033114464 Import: Queue write recovery started, qrw_srcseq=589241580552  msg.mpseq=589241564552  (importing from srv18) [module que]
+Info     2026-12-29 10:53:33.651132 14961 3033114464 Import connected to export on srv18
+Info     2026-12-29 10:53:33.543652 14961 3068008288 Import launched, pid = 14961  (importing from srv18)
+Notice   2026-12-29 10:53:29.228406 2097 3068008288 Cop: Encountered 0 length read from TCP socket  [module cop]
+Info     2026-12-29 10:52:29.232349 2097 3068008288 Import exited normally, pid = 9665  (importing from srv18)
+Notice   2026-12-29 10:52:29.230571 2097 3068008288 Cop: Restarting import by request  [module cop]
+event_log (15/60)
+
+
+DESTINO1:
+
+
+sp_ctrl (srv16:5100)> show
+
+Process    Source                               Target                 State                   PID
+---------- ------------------------------------ ---------------------- -------------------- ------
+Capture    o.BASE1                                                     Running                2884
+Read       o.BASE1                                                     Running                2896
+Export     srv16                                centr1                 Running                3712
+Post       o.BASE1-xp_srv16                     o.BASE1                Running                2240
+Import     centr1-xp_srv16                      srv16                  Running                4884
+
+sp_ctrl (srv16:5100)>
+sp_ctrl (srv16:5100)>
+sp_ctrl (srv16:5100)> qstatus
+
+Queues Statistics for srv16
+  Name:  o.BASE1 (Capture queue)
+    Number of messages:          0 (Age         0 min; Size         17 mb)
+    Backlog (messages):          0 (Age         0 min)
+
+  Name:  srv16 (Export queue)
+    Number of messages:          0 (Age         0 min; Size         25 mb)
+    Backlog (messages):          0 (Age         0 min)
+
+  Name:  xp_srv16 (o.BASE1-o.BASE1) (Post queue)
+    Number of messages:          0 (Age         0 min; Size        817 mb)
+    Backlog (messages):          0 (Age         0 min)
+
+
+sp_ctrl (srv16:5100)>

@@ -10,22 +10,37 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/5.2/ref/settings/
 """
 
+import os
 from pathlib import Path
+
+from django.core.exceptions import ImproperlyConfigured
+from dotenv import dotenv_values
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+
+_ENV_FILE = dotenv_values(BASE_DIR / '.env', interpolate=False)
+
+
+def _leer_variable(nombre):
+    """Lee una variable del entorno o, si no está definida, del archivo .env."""
+    return os.getenv(nombre) or _ENV_FILE.get(nombre) or ''
 
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-^3a#=hup)08$nt8squjy+qexnl!%6j)*kg&6im)-a-m@%f6k7m'
+SECRET_KEY = _leer_variable('SECRET_KEY')
+if not SECRET_KEY:
+    raise ImproperlyConfigured('Falta SECRET_KEY: defínela en el entorno o en el archivo .env.')
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
+# Direcciones desde las que se abre el panel, separadas por comas
+ALLOWED_HOSTS = [h.strip() for h in _leer_variable('ALLOWED_HOSTS').split(',') if h.strip()]
 
 
 # Application definition
@@ -38,6 +53,7 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'servidores',
+    'shareplex',
 ]
 
 MIDDLEWARE = [
@@ -70,7 +86,6 @@ TEMPLATES = [
 WSGI_APPLICATION = 'PanelControl.wsgi.application'
 
 
-import os
 DB_SCHEMA = os.getenv('DB_SCHEMA', '').strip()
 _pg_options = {'options': f"-c search_path={DB_SCHEMA},public"} if DB_SCHEMA else {}
 
@@ -95,7 +110,7 @@ DATABASES = {
         'ENGINE': 'django.db.backends.postgresql',
         'NAME': os.getenv('DB_NAME', 'prtg'),
         'USER': os.getenv('DB_USER', 'postgres'),
-        'PASSWORD': os.getenv('DB_PASSWORD', 'issM3dxxvAd'),
+        'PASSWORD': _leer_variable('DB_PASSWORD'),
         'HOST': os.getenv('DB_HOST', '10.63.17.147'),
         'PORT': os.getenv('DB_PORT', '5433'),
         'OPTIONS': _pg_options,

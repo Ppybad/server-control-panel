@@ -281,7 +281,6 @@
                                             data-conexion="{{ h.tipo_conexion }}"
                                             data-puerto="{{ h.puerto_conexion }}"
                                             data-usuario="{{ h.usuario }}"
-                                            data-password="{{ h.password }}"
                                             data-notas="{{ h.notas }}">
                                         <i class="fas fa-edit"></i>
                                     </button>
@@ -463,7 +462,8 @@
                     <div class="row g-2 mt-1">
                         <div class="col">
                             <label class="form-label">Contraseña</label>
-                            <input class="form-control" type="password" name="password" id="eh-password">
+                            <input class="form-control" type="password" name="password" id="eh-password"
+                                   autocomplete="new-password" placeholder="Vacío = conservar la actual">
                         </div>
                         <div class="col">
                             <label class="form-label">Notas</label>
@@ -810,7 +810,7 @@ document.addEventListener('DOMContentLoaded', function() {
             document.getElementById('eh-con').value = this.dataset.conexion || 'winrm';
             document.getElementById('eh-puerto').value = this.dataset.puerto || '';
             document.getElementById('eh-usuario').value = this.dataset.usuario || '';
-            document.getElementById('eh-password').value = this.dataset.password || '';
+            document.getElementById('eh-password').value = '';
             document.getElementById('eh-notas').value = this.dataset.notas || '';
         });
     });

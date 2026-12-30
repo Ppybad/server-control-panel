@@ -1,0 +1,42 @@
+{% load i18n %}{% if estado.central.error %}
+<div class="alert alert-danger">
+    <strong>La última consulta falló</strong> ({{ estado.central.fecha_intento|date:"d/m H:i:s" }}): {{ estado.central.error }}
+</div>
+{% endif %}
+{% if not estado.central %}
+<div class="alert alert-info">Aún no hay lecturas. Pulsa «Ver procesos» y después «Ver colas» para formar la estrella.</div>
+{% elif not estado.estrella %}
+<div class="alert alert-info">Falta pulsar «Ver procesos» para formar la estrella.</div>
+{% else %}
+<div class="d-flex flex-wrap align-items-center gap-3 mb-3">
+    {% for nivel, cantidad in resumen %}
+    <span><span class="status-indicator {{ nivel.clase }}"></span><strong>{{ cantidad }}</strong> {{ nivel.etiqueta }}</span>
+    {% endfor %}
+    <span class="small text-muted ms-auto">
+        Datos de las {{ estado.central.fecha_ok|date:"H:i:s" }} (hace {% language "es" %}{{ estado.central.fecha_ok|timesince }}{% endlanguage %}). Para actualizar, pulsa los botones: recargar la página no consulta.
+    </span>
+</div>
+{% if not hay_colas %}
+<div class="alert alert-info">Falta pulsar «Ver colas» para completar la estrella.</div>
+{% elif estado.caducada %}
+<div class="alert alert-warning">Los procesos o las colas tienen más de 5 minutos, así que todo se muestra en gris. Pulsa «Ver procesos» y «Ver colas» para actualizar.</div>
+{% endif %}
+<div class="card shadow-sm mb-4">
+    <div class="card-body p-2">
+        <svg class="estrella w-100" viewBox="0 0 1000 600" role="group" aria-label="Conexiones de {{ estado.estrella.central }}">
+            {% for n in nodos %}<line class="linea {{ n.conexion.nivel.clase }}" x1="500" y1="290" x2="{{ n.x }}" y2="{{ n.y }}"/>{% endfor %}
+            {% for n in nodos %}
+            <a href="{% url 'shareplex_conexion' central.pk n.conexion.destino %}" aria-label="{{ n.conexion.destino }}: {{ n.conexion.nivel.etiqueta }}, {{ n.conexion.pendientes }} pendientes">
+                <title>{{ n.conexion.destino }}: {{ n.conexion.nivel.etiqueta }}, {{ n.conexion.pendientes }} pendientes</title>
+                <circle class="{{ n.conexion.nivel.clase }}" cx="{{ n.x }}" cy="{{ n.y }}" r="17"/>
+                <text class="marca" x="{{ n.x }}" y="{{ n.y|add:7 }}">{{ n.conexion.nivel.marca }}</text>
+                <text x="{{ n.x }}" y="{{ n.y|add:34 }}">{{ n.conexion.destino }}</text>
+                {% if n.conexion.pendientes %}<text class="pendientes" x="{{ n.x }}" y="{{ n.y|add:49 }}">{{ n.conexion.pendientes }} pend.</text>{% endif %}
+            </a>
+            {% endfor %}
+            <circle cx="500" cy="290" r="44" fill="#667eea"/>
+            <text x="500" y="295" style="fill:#fff;font-weight:bold">{{ estado.estrella.central|truncatechars:11 }}</text>
+        </svg>
+    </div>
+</div>
+{% endif %}

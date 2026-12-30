@@ -1,0 +1,61 @@
+{% extends 'servidores/base.html' %}
+
+{% block title %}{{ central.nombre }} · SharePlex{% endblock %}
+
+{% block extra_css %}
+<style>
+    .estrella .linea { stroke: #ced4da; stroke-width: 2; }
+    .estrella .linea.status-error { stroke: #dc3545; stroke-width: 3; }
+    .estrella .linea.status-warning { stroke: #ffc107; stroke-width: 3; }
+    .estrella .linea.status-unknown { stroke-dasharray: 5 5; }
+    .estrella circle { stroke: #fff; stroke-width: 3; }
+    .estrella circle.status-ok { fill: #28a745; }
+    .estrella circle.status-error { fill: #dc3545; }
+    .estrella circle.status-warning { fill: #ffc107; }
+    .estrella circle.status-unknown { fill: #6c757d; }
+    .estrella text { text-anchor: middle; font-size: 15px; fill: #212529; }
+    .estrella .marca { fill: #fff; font-weight: bold; font-size: 20px; }
+    .estrella .status-warning + .marca { fill: #212529; }
+    .estrella .pendientes { font-size: 12px; fill: #6c757d; }
+    .estrella a { text-decoration: none; }
+    .estrella a:hover text:not(.marca), .estrella a:focus text:not(.marca) { text-decoration: underline; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="barra-fija">
+<div class="d-flex flex-wrap gap-2 justify-content-between align-items-center">
+    <h2 class="text-secondary h4 mb-0"><i class="fas fa-project-diagram me-2"></i>{{ central.nombre }}</h2>
+    <div>
+        <form method="post" action="{% url 'shareplex_consultar' central.pk %}" class="d-inline">
+            {% csrf_token %}
+            {% for clave, boton in botones.items %}
+            <button type="submit" name="ver" value="{{ clave }}" class="btn btn-primary" title="{{ boton.0 }}"><i class="fas {{ boton.2 }} me-1"></i>{{ boton.1 }}</button>
+            {% endfor %}
+        </form>
+        <a href="{% url 'shareplex_inicio' %}" class="btn btn-outline-secondary"><i class="fas fa-arrow-left me-1"></i>Volver</a>
+    </div>
+</div>
+{% include 'shareplex/_navegacion.html' with primera='Estrella' %}
+</div>
+{% if conectados %}
+<p class="small mb-2"><i class="fas fa-plug text-success me-1"></i>Sesiones abiertas:
+    {% for d in conectados %}<a href="{% url 'shareplex_conexion' central.pk d %}">{{ d }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+{% endif %}
+{% include 'shareplex/_central.html' %}
+{% include 'shareplex/_tarjetas.html' %}
+<details class="card shadow-sm mb-3" id="tablas"{% if ver == 'tablas' %} open{% endif %}>
+    <summary class="card-header bg-white"><i class="fas fa-database text-primary mx-1"></i><strong>Tablas replicadas</strong> <span class="small text-muted">qué se replica y qué está desincronizado</span></summary>
+    <div class="card-body">{% include 'shareplex/_extras.html' with lista=extras.tablas etiqueta='' %}</div>
+</details>
+<details class="card shadow-sm mb-3" id="sistema"{% if ver == 'sistema' %} open{% endif %}>
+    <summary class="card-header bg-white"><i class="fas fa-info-circle text-primary mx-1"></i><strong>Información del sistema</strong> <span class="small text-muted">estado general, Oracle, trabajos y parámetros</span></summary>
+    <div class="card-body">{% include 'shareplex/_extras.html' with lista=extras.sistema etiqueta='' %}</div>
+</details>
+{% if estado.estrella %}
+<details class="card shadow-sm mb-4" id="conexiones">
+    <summary class="card-header bg-white"><i class="fas fa-table text-primary mx-1"></i><strong>Detalle de las {{ nodos|length }} conexiones</strong></summary>
+    <div class="card-body">{% include 'shareplex/_conexiones.html' with estrella=estado.estrella %}</div>
+</details>
+{% endif %}
+{% endblock %}

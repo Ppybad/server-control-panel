@@ -1,0 +1,10 @@
+{% for e in etapas %}
+<div class="small">
+    <span class="status-indicator {{ e.nivel.clase }}" title="{{ e.nivel.etiqueta }}"></span>{{ e.nombre }}
+    <span class="text-muted">en {{ e.servidor }}:</span>
+    {{ e.proceso.estado|default:"sin datos" }}{% if e.con_cola %}
+    · {% if e.cola.completa %}{{ e.cola.pendientes }} pendientes{% if e.cola.pendientes %} ({{ e.cola.pendientes_edad_min }} min){% endif %}{% if e.cola.minutos_sin_bajar %} · {{ e.cola.minutos_sin_bajar }} min sin bajar{% endif %}{% if e.cola.creciendo %} · creciendo{% endif %}{% else %}cola sin datos{% endif %}{% endif %}
+</div>
+{% empty %}
+<span class="text-muted">—</span>
+{% endfor %}
