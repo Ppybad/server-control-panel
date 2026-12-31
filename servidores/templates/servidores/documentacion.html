@@ -296,7 +296,7 @@
                             <tr>
                                 <td><strong>Ver eventos</strong></td>
                                 <td><code>show log reverse</code></td>
-                                <td>Lo mas reciente del registro de eventos de la central.</td>
+                                <td>Lo mas reciente del registro de eventos de la central. Separa lo nuevo de lo que ya estaba en la consulta anterior. Marcar como revisados los oculta para todos los que usan el panel; en SharePlex no se borra nada.</td>
                             </tr>
                             <tr>
                                 <td>Otro servidor: <strong>Conectar</strong></td>
@@ -309,29 +309,34 @@
                                 <td>Los mismos botones que en la central, mientras la sesion esta abierta.</td>
                             </tr>
                             <tr>
+                                <td>Otro servidor: Procesos, pestana <strong>Post</strong></td>
+                                <td><code>show post on &lt;servidor&gt;:&lt;puerto&gt;</code></td>
+                                <td>La misma tabla que en la central, con los Post de ese servidor. Para consultar hace falta la sesion abierta; la ultima respuesta se ve siempre.</td>
+                            </tr>
+                            <tr>
                                 <td>Otro servidor: <strong>Cerrar sesion</strong></td>
                                 <td>Ninguno</td>
                                 <td>Olvida la contrasena. Tambien se cierra sola tras 15 minutos sin uso o al reiniciar el panel. La contrasena solo esta en memoria, nunca en la base.</td>
                             </tr>
                             <tr>
-                                <td>Procesos: <strong>Mas detalle</strong></td>
-                                <td><code>show capture</code><br><code>show read</code><br><code>show export</code><br><code>show import</code></td>
-                                <td>Detalle de cada tipo de proceso.</td>
+                                <td>Procesos: pestanas <strong>Capture, Read, Export, Import y Post</strong></td>
+                                <td><code>show capture</code><br><code>show read</code><br><code>show export</code><br><code>show import</code><br><code>show post</code></td>
+                                <td>Detalle de cada tipo de proceso, en tabla: estado, avance, pendientes y, en Post, el ultimo cambio. Si SharePlex responde de otra forma, se muestra el texto original. El texto original siempre se puede abrir debajo de cada tabla.</td>
                             </tr>
                             <tr>
-                                <td>Eventos: <strong>Eventos importantes</strong></td>
+                                <td>Eventos: pestana <strong>Eventos importantes</strong></td>
                                 <td><code>show statusdb</code></td>
                                 <td>Lo que SharePlex guarda en su base de estado.</td>
                             </tr>
                             <tr>
                                 <td><strong>Tablas replicadas</strong></td>
                                 <td><code>show sync</code><br><code>list config</code><br><code>show config</code><br><code>view config &lt;nombre&gt;</code></td>
-                                <td>Tablas desincronizadas, configuraciones, cual esta activa y que tablas contiene.</td>
+                                <td>Tablas desincronizadas, configuraciones, cual esta activa y que tablas contiene. Cada una en su pestana, con tabla y buscador.</td>
                             </tr>
                             <tr>
                                 <td><strong>Informacion del sistema</strong></td>
                                 <td><code>status</code><br><code>lstatus</code><br><code>orainfo</code><br><code>job status</code><br><code>list param</code></td>
-                                <td>Resumen, estado completo, instancias de Oracle, trabajos de comparacion o copia y parametros.</td>
+                                <td>Resumen, estado completo, Oracle, trabajos de comparacion o copia (avisa si llevan mas de un dia sin terminar) y parametros (primero los que tienen un valor distinto del original).</td>
                             </tr>
                         </tbody>
                     </table>
@@ -376,7 +381,7 @@
                                 <td>Estado</td>
                                 <td><code>show post</code></td>
                                 <td><span class="badge bg-info text-dark">Solo consulta</span></td>
-                                <td><span class="badge bg-secondary">No incluido</span> Muestra la ultima sentencia SQL, que puede llevar datos personales.</td>
+                                <td><span class="badge bg-success">Incluido</span> Procesos</td>
                             </tr>
                             <tr>
                                 <td>Configuracion</td>

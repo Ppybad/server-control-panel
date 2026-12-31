@@ -21,7 +21,7 @@ _TITULOS = [(re.compile(patron, re.I), titulo) for patron, titulo in (
 )]
 _COLETILLA = re.compile(r'\s*\((?:posting from|exporting to|importing from)[^)]*\)|\s*\[module \w+\]')
 _VARIABLE = re.compile(r'rowid \S+|0x[0-9a-f]+|\d+', re.I)
-_GRAVEDAD = {'error': 0, 'warning': 1}
+GRAVEDAD = {'error': 0, 'warning': 1}
 
 
 @dataclass
@@ -36,10 +36,10 @@ class GrupoEventos:
 
     @property
     def importante(self) -> bool:
-        return self.nivel.lower() in _GRAVEDAD
+        return self.nivel.lower() in GRAVEDAD
 
 
-def _titulo(texto: str) -> str:
+def titulo_evento(texto: str) -> str:
     for patron, titulo in _TITULOS:
         if m := patron.search(texto):
             return m.expand(titulo)
@@ -57,8 +57,8 @@ def agrupar_eventos(eventos: Iterable[Evento], central: str) -> list[GrupoEvento
             grupo.veces += 1
             grupo.primera = e.fecha
         else:
-            grupos[clave] = GrupoEventos(e.nivel, destino, _titulo(texto), texto, e.fecha, e.fecha)
-    return sorted(grupos.values(), key=lambda g: _GRAVEDAD.get(g.nivel.lower(), 2))
+            grupos[clave] = GrupoEventos(e.nivel, destino, titulo_evento(texto), texto, e.fecha, e.fecha)
+    return sorted(grupos.values(), key=lambda g: GRAVEDAD.get(g.nivel.lower(), 2))
 
 
 @dataclass(frozen=True)

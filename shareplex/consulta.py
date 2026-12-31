@@ -19,6 +19,7 @@ logger = logging.getLogger('servidores.shareplex')
 # Lo único que el panel puede pedirle a SharePlex. Ninguna modifica nada.
 SHOW, QSTATUS, LOG = 'show', 'qstatus', 'show log reverse'
 CONSULTAS = (SHOW, QSTATUS, LOG)
+POST = 'show post'  # en la central es una consulta complementaria
 
 SEGUNDOS_POR_CONSULTA = 25
 BYTES_MAXIMOS = 5 * 1024 * 1024
@@ -32,9 +33,12 @@ PAGINAS_EXTRA = 40
 BYTES_EXTRA = 256 * 1024
 _PIDE_USUARIO = re.compile(r'supply a login and password|^\s*login:|invalid (?:user|login|password)', re.I | re.M)
 _DIALOGO_ACCESO = re.compile(r'^(?:Default port is now|Please supply a login|\s*login:|\s*password:).*\n?', re.I | re.M)
+_PREGUNTA_ACCESO = re.compile(r'^Please supply a login and password', re.I | re.M)
+_ACCESO_INVALIDO = re.compile(r'^(?:\s*(?:login|password):)*\s*invalid (?:user|login|password)', re.I | re.M)
 _PORTADA = re.compile(r'\A\s*(?:\*.*\n)+')
 # Con otros signos, SharePlex podría cortar mal "usuario/contraseña@servidor"
 _SIN_SIGNOS_RAROS = re.compile(r'[\w.!#$%&*+=?^~-]+')
+_RECHAZADO = '{} no aceptó el usuario o la contraseña. No se ha vuelto a intentar.'
 LARGO_MAXIMO_ORDEN = 256  # límite de sp_ctrl según Quest
 _PAGINADOR = re.compile(r'event_log \(\d+/\d+\)[ \t]*')
 # Al pasar páginas de más, sp_ctrl pita y protesta, a veces en mitad de una línea del log
@@ -67,7 +71,7 @@ def orden_extra(extra: Extra, nombre: str = '') -> str:
 
 
 def construir_orden(consulta: str, puerto: int, destino: str = '') -> str:
-    if consulta not in CONSULTAS:
+    if consulta not in CONSULTAS and not (destino and consulta == POST):
         raise ValueError(f'consulta no permitida: {consulta!r}')
     if not destino:
         return consulta
@@ -96,6 +100,13 @@ def limpiar(salida: str, orden: str, *, paginada: bool | None = None) -> str:
         texto = re.sub(r'\n{3,}', '\n', texto)  # el hueco que deja cada cambio de página
     texto = _PROMPT.sub('', texto.replace('\x07', ''))
     return '\n'.join(l for l in texto.split('\n') if l.strip().lower() not in (orden.lower(), 'exit'))
+
+
+def _limpiar_extra(salida: str, orden: str) -> str:
+    salida = _PORTADA.sub('', limpiar(salida, orden, paginada=True)).strip('\n')
+    if _NO_RECONOCIDA.match(salida):
+        raise ErrorConsulta(f'SharePlex no aceptó "{orden}": {_extracto(salida)}')
+    return salida
 
 
 def _extracto(salida: str) -> str:
@@ -136,6 +147,11 @@ class Remoto:
                 raise ErrorConsulta('El usuario y la contraseña son demasiado largos para SharePlex.')
             return orden
         return f'{orden}\n{self.usuario}\n{self.clave}'
+
+    def rechazado(self, cruda: str) -> bool:
+        """Con signos raros la primera pregunta es normal; otra significa que no aceptó la respuesta."""
+        directa = all(_SIN_SIGNOS_RAROS.fullmatch(v) for v in (self.usuario, self.clave))
+        return len(_PREGUNTA_ACCESO.findall(cruda)) > (0 if directa else 1) or bool(_ACCESO_INVALIDO.search(cruda))
 
     def ocultar(self, texto: str) -> str:
         """Quita las líneas donde SharePlex repitiera el acceso."""
@@ -216,10 +232,21 @@ class Sesion:
             salida = self._ejecutar(orden)
         except _Paginada:
             salida = self._ejecutar(orden, BYTES_EXTRA, paginas=PAGINAS_EXTRA)
-        salida = _PORTADA.sub('', limpiar(salida, orden, paginada=True)).strip('\n')
-        if _NO_RECONOCIDA.match(salida):
-            raise ErrorConsulta(f'SharePlex no aceptó "{orden}": {_extracto(salida)}')
-        return salida
+        return _limpiar_extra(salida, orden)
+
+    def consultar_post(self, remoto: Remoto) -> str:
+        """"show post" de otro servidor. No tiene una forma conocida: se devuelve tal cual."""
+        orden = construir_orden(POST, self.central.puerto, remoto.servidor)
+        entrada = remoto.entrada(POST, self.central.puerto)
+        logger.info('SharePlex %s desde %s', orden, self.central.host.ip_host)
+        try:
+            cruda = self._ejecutar(orden, entrada=entrada)
+        except _Paginada:  # si hay páginas, el acceso ya se aceptó: repetirlo no suma intentos fallidos
+            cruda = self._ejecutar(orden, BYTES_EXTRA, paginas=PAGINAS_EXTRA, entrada=entrada)
+        cruda = _PROMPT.sub('', remoto.ocultar(cruda.replace('\r', '')))
+        if remoto.rechazado(cruda):
+            raise ErrorInicioSesion(_RECHAZADO.format(remoto.servidor))
+        return _limpiar_extra(_DIALOGO_ACCESO.sub('', cruda), orden)
 
     def consultar_remoto(self, consulta: str, remoto: Remoto) -> str:
         """Ejecuta una consulta en otro servidor con un único intento de acceso."""
@@ -237,8 +264,7 @@ class Sesion:
                 raise ErrorConsulta('sin eventos')
         except ErrorConsulta as err:
             if _PIDE_USUARIO.search(cruda):
-                raise ErrorInicioSesion(
-                    f'{remoto.servidor} no aceptó el usuario o la contraseña. No se ha vuelto a intentar.') from err
+                raise ErrorInicioSesion(_RECHAZADO.format(remoto.servidor)) from err
             raise
         return salida
 

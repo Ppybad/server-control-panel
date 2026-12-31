@@ -1,4 +1,5 @@
 import math
+import re
 from datetime import datetime, timedelta
 
 from django.contrib import messages
@@ -13,11 +14,15 @@ from servidores.models import Host
 
 from . import accesos
 from .conexiones import Conexion, Nivel
-from .consulta import LOG, QSTATUS, SHOW, ErrorConsulta, ErrorInicioSesion, Remoto
+from .consulta import LOG, POST, QSTATUS, SHOW, ErrorConsulta, ErrorInicioSesion, Remoto, rotular
+from .detalle import leer_avisos, leer_tabla
 from .extras import EXTRAS, SECCIONES, VER_CONFIG
 from .forms import AccesoForm, CentralForm
+from .informes import leer_informe
+from .lector import Evento, leer
 from .models import CentralSharePlex, LecturaServidor
-from .monitor import consultar, consultar_extra, consultar_remoto, estado, interpretar, limpiar_eventos, separar
+from .monitor import (consultar, consultar_extra, consultar_post, consultar_remoto, estado, interpretar, limpiar_eventos,
+                      separar)
 from .resumen import agrupar_eventos, filas_colas, filas_procesos
 
 ANCHO, ALTO = 1000, 600
@@ -75,16 +80,53 @@ def _tarjetas(central: CentralSharePlex, lectura: LecturaServidor | None, abiert
             'clave': clave, 'comando': comando, 'icono': icono, 'filas': filas, 'problemas': problemas,
             'texto': textos[comando].strip('\n'), 'abierta': clave == abierta,
             'fecha': datetime.fromisoformat(lectura.fechas[comando]) if comando in lectura.fechas else lectura.fecha_ok,
-            'ultimo_evento': max((e.fecha for e in datos.eventos), default=None) if clave == 'eventos' else None})
+            **(_novedades(lectura, datos.eventos, textos[LOG]) if clave == 'eventos' else {})})
     return tarjetas
+
+
+def _novedades(lectura: LecturaServidor, visibles: list[Evento], texto: str) -> dict:
+    """Separa lo que apareció desde la consulta anterior y cuenta lo que se marcó como revisado."""
+    todos = leer(rotular(lectura.servidor, LOG, texto)).eventos
+    corte = lectura.ultimo_evento_previo and timezone.make_naive(lectura.ultimo_evento_previo)
+
+    def es_nuevo(evento: Evento) -> bool:
+        return bool(lectura.log_previo) and (corte is None or evento.fecha > corte)
+    nuevos = agrupar_eventos((e for e in visibles if es_nuevo(e)), lectura.servidor)
+    ocultos = agrupar_eventos((e for e in todos if e not in visibles), lectura.servidor)
+    return {
+        'previa': lectura.log_previo, 'nuevos': nuevos, 'nuevos_importantes': sum(g.importante for g in nuevos),
+        'nuevos_revisados': not nuevos and any(es_nuevo(e) for e in todos),
+        'anteriores': agrupar_eventos((e for e in visibles if not es_nuevo(e)), lectura.servidor),
+        'ocultos': len(ocultos), 'ocultos_importantes': sum(g.importante for g in ocultos),
+        'ultimo_evento': max((e.fecha for e in todos), default=None)}
 
 
 def _extras(central: CentralSharePlex, abierto: str) -> dict[str, list[dict]]:
     """Por sección: cada consulta complementaria con su última respuesta, si la hay."""
-    respuestas = {r.clave: r for r in central.extras.all()}
-    return {seccion: [{'extra': e, 'respuesta': respuestas.get(e.clave), 'abierto': e.clave == abierto,
-                       'pide_nombre': e == VER_CONFIG} for e in extras]
-            for seccion, extras in SECCIONES.items()}
+    respuestas = {r.clave: r for r in central.extras.filter(servidor='')}
+    secciones = {seccion: [{'extra': e, 'respuesta': respuestas.get(e.clave), 'abierto': e.clave == abierto,
+                            'pide_nombre': e == VER_CONFIG} for e in extras]
+                 for seccion, extras in SECCIONES.items()}
+    for seccion, forma, lector in (('procesos', 'tabla', leer_tabla), ('eventos', 'avisos', leer_avisos)):
+        for x in secciones[seccion]:
+            x[forma] = lector(x['respuesta'].salida) if x['respuesta'] else None
+    for seccion in ('tablas', 'sistema'):
+        for x in secciones[seccion]:
+            x['informe'] = leer_informe(x['extra'].clave, x['respuesta'].salida) if x['respuesta'] else None
+            if x['pide_nombre']:  # propone la última que se vio o, si no, la que está activa
+                activa = respuestas.get('config-activa')
+                nombre = re.search(r'^File Name\s*:\s*(\S+)', activa.salida, re.M) if activa else None
+                x['nombre'] = (x['respuesta'].orden.removeprefix(VER_CONFIG.orden).strip() if x['respuesta']
+                               else nombre[1] if nombre else '')
+        if not any(x['abierto'] for x in secciones[seccion]):
+            secciones[seccion][0]['abierto'] = True
+    return secciones
+
+
+def _poner_pestanas(tarjetas: list[dict], extras: dict[str, list[dict]]) -> None:
+    for tarjeta in tarjetas:
+        tarjeta['pestanas'] = extras.get(tarjeta['clave'], [])
+        tarjeta['en_pestana'] = any(x['abierto'] for x in tarjeta['pestanas'])
 
 
 def _nodos(conexiones: list[Conexion]) -> list[dict]:
@@ -107,6 +149,7 @@ def ver_central(request, pk):
                 'tarjetas': _tarjetas(central, actual.central, request.GET.get('ver', '')),
                 'extras': _extras(central, request.GET.get('extra', '')), 'ver': request.GET.get('ver', ''),
                 'conectados': accesos.conectados(request.session, pk)}
+    _poner_pestanas(contexto['tarjetas'], contexto['extras'])
     if actual.estrella:
         conexiones = actual.estrella.conexiones
         contexto.update(
@@ -135,11 +178,16 @@ def ver_conexion(request, pk, destino):
         paso = math.ceil(len(puntos) / PUNTOS_GRAFICA) or 1
         puntos = [max(puntos[j:j + paso], key=lambda p: p[1]) for j in range(0, len(puntos), paso)]
         graficas.append({'id': f'datos-{i}', 'etapa': etapa, 'puntos': puntos, 'ultimos': puntos[:-11:-1]})
+    tarjetas = _tarjetas(central, central.lecturas.filter(es_central=False, servidor=destino).first(),
+                         request.GET.get('ver', ''))
+    respuesta = central.extras.filter(servidor=destino, clave='post').first()
+    post = {'extra': EXTRAS['post'][1], 'abierto': request.GET.get('extra') == 'post', 'respuesta': respuesta,
+            'tabla': leer_tabla(respuesta.salida) if respuesta else None}
+    _poner_pestanas(tarjetas, {'procesos': [post]})
     return render(request, 'shareplex/conexion.html', {
         'central': central, 'estado': actual, 'conexion': conexion, 'graficas': graficas,
         'error_destino': actual.errores_destino.get(destino), 'horas': HORAS_GRAFICA, 'acceso': AccesoForm(),
-        'tarjetas': _tarjetas(central, central.lecturas.filter(es_central=False, servidor=destino).first(),
-                              request.GET.get('ver', '')),
+        'tarjetas': tarjetas,
         'conectado': accesos.obtener(request.session, pk, destino), 'botones': BOTONES,
         'eventos': agrupar_eventos(conexion.eventos, actual.estrella.central),
     })
@@ -169,14 +217,14 @@ def consultar_complemento(request, pk):
     if request.POST.get('extra') not in EXTRAS:
         raise Http404('Consulta desconocida')
     seccion, extra = EXTRAS[request.POST['extra']]
-    abierto = ''
     try:
         consultar_extra(central, extra, request.POST.get('nombre', '').strip())
         messages.success(request, f'Comando ejecutado: {extra.orden}')
-        abierto = f'&extra={extra.clave}'
+        ancla = f'#{seccion}'
     except ErrorConsulta as err:
         messages.warning(request, str(err))
-    return redirect(f"{reverse('shareplex_central', args=[pk])}?ver={seccion}{abierto}#{seccion}")
+        ancla = ''  # el aviso sale arriba: bajar a la sección lo escondería
+    return redirect(f"{reverse('shareplex_central', args=[pk])}?ver={seccion}&extra={extra.clave}{ancla}")
 
 
 @sensitive_post_parameters('clave')
@@ -200,30 +248,35 @@ def consultar_otro(request, pk, destino):
             return redirect(url)
         usuario, clave = form.cleaned_data['usuario'], form.cleaned_data['clave']
         consultas, seccion = (SHOW, QSTATUS), 'procesos'
-    elif accion in BOTONES:
+    elif accion in BOTONES or accion == 'post':
         acceso = accesos.obtener(request.session, pk, destino, usar=True)
         if not acceso:
             messages.warning(request, f'La sesión con {destino} ya se cerró. Vuelve a conectarte.')
             return redirect(url)
         usuario, clave = acceso.usuario, acceso.clave
-        consultas, seccion = (BOTONES[accion][0],), accion
+        consultas, seccion = ((POST,), 'procesos') if accion == 'post' else ((BOTONES[accion][0],), accion)
     else:
         raise Http404('Acción desconocida')
     try:
-        consultar_remoto(central, Remoto(destino, usuario, clave), consultas)
+        remoto = Remoto(destino, usuario, clave)
+        if accion == 'post':
+            consultar_post(central, remoto)
+        else:
+            consultar_remoto(central, remoto, consultas)
     except ErrorInicioSesion as err:
         accesos.cerrar(request.session, pk, destino)
         messages.warning(request, str(err))
         return redirect(url)
     except ErrorConsulta as err:
         messages.warning(request, f'{destino}: {err}')
-        return redirect(url)
+        return redirect(f'{url}?ver=procesos&extra=post' if accion == 'post' else url)
     if accion == 'conectar':
         accesos.abrir(request.session, pk, destino, usuario, clave)
         messages.success(request, f'Conectado a {destino}.')
     else:
         messages.success(request, f'Comando ejecutado en {destino}: {consultas[0]}')
-    return redirect(f'{url}?ver={seccion}#{seccion}')
+    abierto = '&extra=post' if accion == 'post' else ''
+    return redirect(f'{url}?ver={seccion}{abierto}#{seccion}')
 
 
 @require_POST
@@ -235,5 +288,5 @@ def eventos_visibles(request, pk):
         central.save(update_fields=['eventos_ocultos_hasta'])
     else:
         limpiar_eventos(central)
-        messages.success(request, 'Eventos limpiados del panel. En SharePlex siguen intactos.')
+        messages.success(request, 'Eventos marcados como revisados para todos los que usan el panel. En SharePlex siguen intactos.')
     return redirect(f"{reverse('shareplex_central', args=[pk])}?ver=eventos#eventos")

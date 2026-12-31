@@ -8,7 +8,7 @@ from django.utils import timezone
 
 from shareplex import accesos, monitor
 from shareplex.conexiones import Nivel
-from shareplex.consulta import (LOG, QSTATUS, SHOW as VER, ErrorConsulta, ErrorInicioSesion, Remoto, Sesion,
+from shareplex.consulta import (LOG, POST, QSTATUS, SHOW as VER, ErrorConsulta, ErrorInicioSesion, Remoto, Sesion,
                                 _Paginada, construir_comando, construir_orden, limpiar, orden_extra)
 from shareplex.extras import EXTRAS
 from shareplex.models import CentralSharePlex, LecturaServidor, MuestraCola
@@ -94,6 +94,36 @@ class RemotoTests(SimpleTestCase):
                 self.consultar(consulta, f'password:    Invalid user name passed\n{self.PIDE}login: ')
             self.assertEqual(len(self.entradas), 1)
             self.assertNotIn('secreta', str(error.exception))
+
+    def consultar_post(self, *respuestas, clave='secreta'):
+        self.llamadas, pendientes = [], list(respuestas)
+
+        def ejecutar(_, orden, recortar_en=None, *, paginas=0, entrada=''):
+            self.llamadas.append((orden, entrada, bool(paginas)))
+            if pendientes[0] is _Paginada:
+                raise pendientes.pop(0)
+            return pendientes.pop(0)
+        sesion = Sesion(CentralSharePlex(puerto=5100, ruta_sp_ctrl='sp_ctrl', host=crear_host_sin_guardar()))
+        with patch.object(Sesion, '_ejecutar', ejecutar):
+            return sesion.consultar_post(Remoto('x', 'ana', clave))
+
+    def test_post_de_otro_servidor(self):
+        sql = "Last operation:\n  insert into T values ('invalid user', 1)"
+        portada = '\n****\n* SharePlex\n****\n'
+        self.assertEqual(self.consultar_post(f'{portada}\n{sql}\n'), sql)
+        self.assertEqual(self.llamadas, [('show post on x:5100', 'show post on ana/secreta@x:5100', False)])
+        self.assertEqual(self.consultar_post(f'{portada}sp_ctrl (c:5100)> {self.PIDE}login: password: \n{sql}\n', clave='a@b/c'), sql)
+        self.assertEqual(self.consultar_post(_Paginada, sql), sql)
+        self.assertEqual([p for *_, p in self.llamadas], [False, True])
+        self.assertNotIn('secreta', self.consultar_post(f'> show post on ana/secreta@x:5100\n{sql}'))
+
+    def test_post_con_acceso_rechazado(self):
+        directo = f'Invalid user name passed\n{self.PIDE}login: '
+        por_preguntas = f'{self.PIDE}login: password:    Invalid user name passed\n{self.PIDE}login: '
+        for clave, salida in (('secreta', directo), ('secreta', f'{self.PIDE}login: '), ('a@b/c', por_preguntas)):
+            with self.subTest(salida), self.assertRaises(ErrorInicioSesion):
+                self.consultar_post(salida, clave=clave)
+            self.assertEqual(len(self.llamadas), 1)
 
     def test_nunca_devuelve_la_clave(self):
         eco = 'sp_ctrl (c:5100)> show on ana/secreta@x:5100\n'
@@ -314,7 +344,7 @@ class MonitorTests(TestCase):
         antes = LecturaServidor.objects.get().salida
         total = len(monitor.interpretar(self.central, self.central.lecturas.all()).eventos)
         self.assertGreater(total, 0)
-        self.assertContains(self.client.post(url, {'accion': 'limpiar'}, follow=True), 'No hay eventos nuevos')
+        self.assertContains(self.client.post(url, {'accion': 'limpiar'}, follow=True), 'Mostrar los revisados')
         self.central.refresh_from_db()
         monitor.consultar(self.central, LOG)  # los mismos eventos no reaparecen
         self.assertEqual(monitor.interpretar(self.central, self.central.lecturas.all()).eventos, [])
@@ -322,6 +352,29 @@ class MonitorTests(TestCase):
         self.client.post(url, {'accion': 'mostrar'})
         self.central.refresh_from_db()
         self.assertEqual(len(monitor.interpretar(self.central, self.central.lecturas.all()).eventos), total)
+
+    def test_separa_los_eventos_nuevos_de_los_anteriores(self):
+        def registro(*minutos):
+            return '\n'.join(f'Error    2026-01-01 10:{m}:00.000000 5 9 fallo de prueba {m}' for m in minutos) + '\n'
+        self.leer_central()
+        url = reverse('shareplex_central', args=[self.central.pk])
+        with patch.object(self, 'responder', lambda orden: respuestas.pop(0)):
+            respuestas = [registro(40), registro(40), registro(51, 40), registro(51, 40)]
+            monitor.consultar(self.central, LOG)
+            self.assertContains(self.client.get(url), 'Desde la próxima consulta')
+            monitor.consultar(self.central, LOG)
+            pagina = self.client.get(url)
+            self.assertContains(pagina, 'Nada nuevo')
+            self.assertContains(pagina, 'Ya estaban antes')
+            monitor.consultar(self.central, LOG)
+            pagina = self.client.get(url)
+            self.assertContains(pagina, 'Nuevos desde la consulta')
+            eventos = next(t for t in pagina.context['tarjetas'] if t['clave'] == 'eventos')
+            self.assertEqual([[g.ultima.minute for g in eventos[k]] for k in ('nuevos', 'anteriores')], [[51], [40]])
+            self.client.post(reverse('shareplex_eventos', args=[self.central.pk]), {'accion': 'limpiar'})
+            pagina = self.client.get(url)
+            self.assertContains(pagina, 'Lo nuevo ya está marcado como revisado')
+            self.assertContains(pagina, 'ya revisados')
 
     def test_consultas_complementarias(self):
         self.leer_central()
@@ -382,7 +435,24 @@ class MonitorTests(TestCase):
         self.assertContains(self.client.post(otro, {'accion': 'colas'}, follow=True), 'json')
         self.assertEqual(self.accesos, [(QSTATUS, REMOTO, 'ana', 'buena')])
 
+        ficha = reverse('shareplex_conexion', args=[self.central.pk, REMOTO])
+        with patch.object(Sesion, 'consultar_post', lambda s, remoto: f'<post de {remoto.servidor}>'):
+            self.assertContains(self.client.post(otro, {'accion': 'post'}, follow=True), f'&lt;post de {REMOTO}&gt;')
+        self.assertNotContains(self.client.get(reverse('shareplex_central', args=[self.central.pk])), '&lt;post de')
+        with patch.object(Sesion, 'consultar_post', side_effect=ErrorConsulta('no respondió')):
+            self.assertContains(self.client.post(otro, {'accion': 'post'}, follow=True), 'no respondió')
+        self.assertContains(self.client.get(ficha), f'&lt;post de {REMOTO}&gt;')  # conserva la anterior
+        self.assertFalse(LecturaServidor.objects.exclude(error='').exists())
+
+        fila = 'Source : o.B  Queue : srv-z\nTarget Status Posted Since\n--- --- --- ---\no.B Running 7 29-Dec-26 13:35:20\n'
+        with patch.object(Sesion, 'consultar_post', lambda s, remoto: fila):
+            pagina = self.client.post(otro, {'accion': 'post'}, follow=True)
+        self.assertContains(pagina, 'Cambios guardados')
+        self.assertContains(pagina, 'srv-z</td>')
+
         otro_navegador = self.client_class()
+        self.assertContains(otro_navegador.get(ficha), 'para consultar')
+        self.assertNotContains(otro_navegador.get(ficha), 'value="post"')
         self.assertNotContains(otro_navegador.get(reverse('shareplex_conexion', args=[self.central.pk, REMOTO])), 'Cerrar sesión')
         self.assertNotContains(self.client.post(otro, {'accion': 'cerrar'}, follow=True), 'Conectado a')
         self.accesos.clear()

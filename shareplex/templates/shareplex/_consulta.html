@@ -1,0 +1,44 @@
+{% load i18n %}{% load humanize %}
+<div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
+    <div>{{ x.extra.ayuda }}
+        <div class="small text-muted">{% if x.respuesta %}Consultado {% if x.pide_nombre %}<code>{{ x.respuesta.orden }}</code> {% endif %}{{ x.respuesta.fecha|date:"d/m H:i:s" }}, hace {% language "es" %}{{ x.respuesta.fecha|timesince }}{% endlanguage %}{% else %}Todavía no se ha consultado{% endif %}</div>
+    </div>
+    {% if conexion and not conectado %}<a href="#sesion" data-no-loader="true" class="small">Conéctate a {{ conexion.destino }} para consultar</a>
+    {% else %}
+    <form method="post" action="{% if conexion %}{% url 'shareplex_consultar_otro' central.pk conexion.destino %}{% else %}{% url 'shareplex_complemento' central.pk %}{% endif %}" class="d-flex flex-wrap gap-2">
+        {% csrf_token %}
+        {% if x.pide_nombre %}<input type="text" name="nombre" required maxlength="100" value="{{ x.nombre }}" class="form-control form-control-sm w-auto" placeholder="Nombre de la configuración" aria-label="Nombre de la configuración">{% endif %}
+        <button type="submit" name="{% if conexion %}accion{% else %}extra{% endif %}" value="{{ x.extra.clave }}" class="btn btn-sm btn-primary" title="Ejecuta {{ x.extra.orden }}"><i class="fas fa-sync-alt me-1"></i>{% if x.pide_nombre %}{{ x.extra.titulo }}{% elif x.respuesta %}Consultar de nuevo{% else %}Consultar{% endif %}</button>
+    </form>
+    {% endif %}
+</div>
+{% if x.respuesta %}
+{% if x.tabla %}
+<input type="search" class="form-control form-control-sm mb-2" data-buscar placeholder="Buscar" aria-label="Buscar en {{ x.extra.titulo }}">
+<table class="table table-sm align-middle mb-0" data-ordenable>
+    <thead><tr><th>{% if x.extra.clave == 'post' or x.extra.clave == 'import' %}Recibe de{% elif x.extra.clave == 'export' %}Envía a{% else %}Base{% endif %}</th><th>Estado</th><th class="text-end">{{ x.tabla.contador }}</th>{% if x.tabla.con_pendientes %}<th class="text-end">Pendientes</th>{% endif %}{% if x.tabla.con_ultimo %}<th class="ps-4">Último cambio</th>{% endif %}<th class="ps-4">En marcha desde</th></tr></thead>
+    <tbody>{% for f in x.tabla.filas %}
+    <tr>
+        <td class="fw-semibold text-nowrap">{{ f.nombre }}</td>
+        <td class="text-nowrap" data-valor="{{ f.nivel.gravedad }}{{ f.estado }}">{% if f.nivel %}<span class="badge {% if f.nivel.clase == 'status-error' %}bg-danger{% else %}bg-warning text-dark{% endif %}">{{ f.estado }}</span>{% else %}<span class="status-indicator status-ok"></span>{{ f.estado }}{% endif %}</td>
+        <td class="text-end" data-valor="{{ f.contador }}">{{ f.contador|intcomma }}</td>
+        {% if x.tabla.con_pendientes %}<td class="text-end{% if f.pendientes %} fw-bold{% else %} text-muted{% endif %}" data-valor="{{ f.pendientes }}">{{ f.pendientes|intcomma }}</td>{% endif %}
+        {% if x.tabla.con_ultimo %}<td class="ps-4" data-valor="{{ f.ultima_fecha|date:'Y-m-d H:i:s' }}">{{ f.ultimo|default:"—" }}{% if f.ultima_fecha %} <span class="small text-muted text-nowrap">{{ f.ultima_fecha|date:"d/m H:i:s" }}</span>{% endif %}</td>{% endif %}
+        <td class="ps-4 small text-muted text-nowrap" data-valor="{{ f.desde|date:'Y-m-d H:i:s' }}">{{ f.desde|date:"d/m H:i" }}</td>
+    </tr>{% endfor %}</tbody>
+</table>
+{% elif x.avisos %}
+<input type="search" class="form-control form-control-sm mb-2" data-buscar placeholder="Buscar tabla, servidor o mensaje" aria-label="Buscar en {{ x.extra.titulo }}">
+<table class="table table-sm align-middle mb-0" data-ordenable>
+    <thead><tr><th>Nivel</th><th>Mensaje</th></tr></thead>
+    <tbody>{% for a in x.avisos %}
+    <tr>
+        <td data-valor="{{ a.gravedad }}"><span class="badge {% if a.gravedad == 0 %}bg-danger{% elif a.gravedad == 1 %}bg-warning text-dark{% else %}bg-secondary{% endif %}">{{ a.nivel }}</span></td>
+        <td>{% if a.titulo %}{{ a.titulo }}<div class="small text-muted text-break">{{ a.texto }}</div>{% else %}{{ a.texto }}{% endif %}</td>
+    </tr>{% endfor %}</tbody>
+</table>
+{% elif x.informe %}{% include 'shareplex/_informe.html' with informe=x.informe titulo=x.extra.titulo %}
+{% elif x.respuesta.salida %}<pre class="small mb-0">{{ x.respuesta.salida }}</pre>
+{% else %}<p class="text-muted mb-0">{{ x.extra.sin_datos }}</p>{% endif %}
+{% if x.tabla or x.avisos or x.informe %}<details class="mt-3"><summary class="small text-muted">Ver el texto original de <code>{{ x.respuesta.orden }}</code></summary><pre class="small mb-0">{{ x.respuesta.salida }}</pre></details>{% endif %}
+{% endif %}

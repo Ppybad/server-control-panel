@@ -36,7 +36,7 @@
         <a href="{% url 'shareplex_inicio' %}" class="btn btn-outline-secondary"><i class="fas fa-arrow-left me-1"></i>Volver</a>
     </div>
 </div>
-{% include 'shareplex/_navegacion.html' with primera='Estrella' %}
+{% include 'shareplex/_navegacion.html' with primera='Estrella' destino='estrella' %}
 </div>
 {% if conectados %}
 <p class="small mb-2"><i class="fas fa-plug text-success me-1"></i>Sesiones abiertas:
@@ -44,14 +44,8 @@
 {% endif %}
 {% include 'shareplex/_central.html' %}
 {% include 'shareplex/_tarjetas.html' %}
-<details class="card shadow-sm mb-3" id="tablas"{% if ver == 'tablas' %} open{% endif %}>
-    <summary class="card-header bg-white"><i class="fas fa-database text-primary mx-1"></i><strong>Tablas replicadas</strong> <span class="small text-muted">qué se replica y qué está desincronizado</span></summary>
-    <div class="card-body">{% include 'shareplex/_extras.html' with lista=extras.tablas etiqueta='' %}</div>
-</details>
-<details class="card shadow-sm mb-3" id="sistema"{% if ver == 'sistema' %} open{% endif %}>
-    <summary class="card-header bg-white"><i class="fas fa-info-circle text-primary mx-1"></i><strong>Información del sistema</strong> <span class="small text-muted">estado general, Oracle, trabajos y parámetros</span></summary>
-    <div class="card-body">{% include 'shareplex/_extras.html' with lista=extras.sistema etiqueta='' %}</div>
-</details>
+{% include 'shareplex/_seccion.html' with clave='tablas' icono='fa-database' titulo='Tablas replicadas' ayuda='qué se replica y qué está desincronizado' pestanas=extras.tablas %}
+{% include 'shareplex/_seccion.html' with clave='sistema' icono='fa-info-circle' titulo='Información del sistema' ayuda='estado general, Oracle, trabajos y parámetros' pestanas=extras.sistema %}
 {% if estado.estrella %}
 <details class="card shadow-sm mb-4" id="conexiones">
     <summary class="card-header bg-white"><i class="fas fa-table text-primary mx-1"></i><strong>Detalle de las {{ nodos|length }} conexiones</strong></summary>

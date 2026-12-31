@@ -12,8 +12,8 @@ from django.db.models import Q
 from django.utils import timezone
 
 from .conexiones import Estrella, armar_estrella
-from .consulta import (CONSULTAS, QSTATUS, SHOW, ErrorConsulta, ErrorInicioSesion, Remoto, Sesion, orden_extra,
-                       rotular)
+from .consulta import (CONSULTAS, LOG, POST, QSTATUS, SHOW, ErrorConsulta, ErrorInicioSesion, Remoto, Sesion,
+                       construir_orden, orden_extra, rotular)
 from .extras import Extra
 from .lector import Lectura, leer
 from .models import CentralSharePlex, LecturaServidor, MuestraCola, ResultadoExtra
@@ -56,13 +56,18 @@ def _guardar(central: CentralSharePlex, servidor: str, es_central: bool, nuevas:
         anterior = central.lecturas.filter(**filtro).first()
         textos = separar(anterior.salida) if anterior else {}
         fechas = {c: (anterior.fechas.get(c) or anterior.fecha_ok.isoformat()) for c in textos}
+        previo = {}
+        if LOG in nuevas and LOG in textos:
+            ultimo = max((e.fecha for e in leer(rotular(servidor, LOG, textos[LOG])).eventos), default=None)
+            previo = {'log_previo': datetime.fromisoformat(fechas[LOG]),
+                      'ultimo_evento_previo': ultimo and timezone.make_aware(ultimo)}
         textos |= nuevas
         fechas |= dict.fromkeys(nuevas, ahora.isoformat())
         # La estrella es tan reciente como el más antiguo de los dos comandos que la forman
         base = [datetime.fromisoformat(fechas[c]) for c in (SHOW, QSTATUS) if c in fechas]
         LecturaServidor.objects.update_or_create(
             central=central, **filtro,
-            defaults={'servidor': servidor, 'fechas': fechas, 'fecha_ok': min(base, default=ahora),
+            defaults={**previo, 'servidor': servidor, 'fechas': fechas, 'fecha_ok': min(base, default=ahora),
                       'fecha_intento': ahora, 'error': '',
                       'salida': ''.join(rotular(servidor, c, textos[c]) for c in CONSULTAS if c in textos)})
         if QSTATUS in nuevas:
@@ -122,9 +127,21 @@ def consultar_extra(central: CentralSharePlex, extra: Extra, nombre: str = '') -
     with _en_exclusiva(central):
         with Sesion(central) as sesion:
             salida = sesion.consultar_extra(extra, nombre)
-        ResultadoExtra.objects.update_or_create(
-            central=central, clave=extra.clave,
-            defaults={'orden': orden, 'salida': salida, 'fecha': timezone.now()})
+        _guardar_extra(central, '', extra.clave, orden, salida)
+
+
+def consultar_post(central: CentralSharePlex, remoto: Remoto) -> None:
+    """"show post" de otro servidor. Tampoco cambia la estrella si falla."""
+    with _en_exclusiva(central):
+        with Sesion(central) as sesion:
+            salida = sesion.consultar_post(remoto)
+        _guardar_extra(central, remoto.servidor, 'post', construir_orden(POST, central.puerto, remoto.servidor), salida)
+
+
+def _guardar_extra(central: CentralSharePlex, servidor: str, clave: str, orden: str, salida: str) -> None:
+    ResultadoExtra.objects.update_or_create(
+        central=central, servidor=servidor, clave=clave,
+        defaults={'orden': orden, 'salida': salida, 'fecha': timezone.now()})
 
 
 def consultar_remoto(central: CentralSharePlex, remoto: Remoto, consultas: Iterable[str]) -> None:
@@ -158,7 +175,7 @@ def tendencia(muestras: Iterable[tuple[datetime, int]]) -> tuple[int, bool]:
 
 
 def interpretar(central: CentralSharePlex, lecturas: Iterable[LecturaServidor]) -> Lectura:
-    """Lee las salidas guardadas, añade la tendencia de las colas y quita los eventos limpiados."""
+    """Lee las salidas guardadas, añade la tendencia de las colas y quita los eventos ya revisados."""
     lectura = leer(''.join(l.salida for l in lecturas))
 
     muestras = defaultdict(list)

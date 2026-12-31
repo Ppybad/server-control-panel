@@ -28,7 +28,7 @@ class CentralSharePlex(models.Model):
         max_length=200, default='sp_ctrl', validators=[validar_ruta_sp_ctrl])
     vardir = models.CharField(max_length=200, blank=True, validators=[validar_directorio])
     notas = models.TextField(blank=True)
-    # "Limpiar" oculta los eventos hasta esta hora (la del servidor); en SharePlex no se borra nada
+    # "Marcar como revisados" oculta los eventos hasta esta hora (la del servidor); en SharePlex no se borra nada
     eventos_ocultos_hasta = models.DateTimeField(null=True, editable=False)
     ocupada_desde = models.DateTimeField(null=True, editable=False)
     fecha_creacion = models.DateTimeField(auto_now_add=True)
@@ -50,6 +50,9 @@ class LecturaServidor(models.Model):
     es_central = models.BooleanField(default=False)
     salida = models.TextField(blank=True)
     fechas = models.JSONField(default=dict)  # cuándo se ejecutó cada comando de la salida
+    # Para separar los eventos nuevos: cuándo se leyó el registro la vez anterior y cuál era el último
+    log_previo = models.DateTimeField(null=True)
+    ultimo_evento_previo = models.DateTimeField(null=True)
     error = models.TextField(blank=True)
     fecha_ok = models.DateTimeField(null=True)
     fecha_intento = models.DateTimeField()
@@ -61,16 +64,17 @@ class LecturaServidor(models.Model):
 
 
 class ResultadoExtra(models.Model):
-    """Última respuesta de cada consulta complementaria de la central."""
+    """Última respuesta de cada consulta complementaria, de la central o de otro servidor."""
 
     central = models.ForeignKey(CentralSharePlex, on_delete=models.CASCADE, related_name='extras')
+    servidor = models.CharField(max_length=100, blank=True, default='')  # vacío: la central
     clave = models.CharField(max_length=20)
     orden = models.CharField(max_length=150)
     salida = models.TextField(blank=True)
     fecha = models.DateTimeField()
 
     class Meta:
-        constraints = [models.UniqueConstraint(fields=['central', 'clave'], name='extra_por_central')]
+        constraints = [models.UniqueConstraint(fields=['central', 'servidor', 'clave'], name='extra_por_servidor')]
 
 
 class MuestraCola(models.Model):

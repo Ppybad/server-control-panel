@@ -1,0 +1,9 @@
+<details class="card shadow-sm mb-3" id="{{ clave }}"{% if ver == clave %} open{% endif %}>
+    <summary class="card-header bg-white"><i class="fas {{ icono }} text-primary mx-1"></i><strong>{{ titulo }}</strong> <span class="small text-muted">{{ ayuda }}</span></summary>
+    <ul class="nav nav-tabs px-3 pt-3" role="tablist">{% for x in pestanas %}{% include 'shareplex/_pestana.html' %}{% endfor %}</ul>
+    <div class="card-body tab-content" style="max-height: 520px; overflow: auto">
+        {% for x in pestanas %}
+        <div class="tab-pane{% if x.abierto %} active{% endif %}" id="{{ clave }}-{{ x.extra.clave }}" role="tabpanel">{% include 'shareplex/_consulta.html' %}</div>
+        {% endfor %}
+    </div>
+</details>

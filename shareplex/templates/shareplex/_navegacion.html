@@ -1,6 +1,6 @@
 {# Accesos a las secciones; va dentro de una .barra-fija #}
 <nav class="d-flex flex-nowrap gap-1 mt-2 overflow-auto" aria-label="Secciones">
-    <button type="button" class="btn btn-sm btn-light border text-nowrap" data-seccion="">{{ primera }}</button>
+    <button type="button" class="btn btn-sm btn-light border text-nowrap" data-seccion="{{ destino }}">{{ primera }}</button>
     {% for t in tarjetas %}
     <button type="button" class="btn btn-sm btn-light border text-nowrap" data-seccion="{{ t.clave }}">{{ t.clave|capfirst }}{% if t.problemas %} <span class="badge bg-danger">{{ t.problemas }}</span>{% endif %}</button>
     {% endfor %}
@@ -12,7 +12,7 @@
 </nav>
 <style>
     .barra-fija { position: sticky; top: 0; z-index: 1010; background: #f8f9fa; padding: .5rem 0; margin-bottom: 1rem; border-bottom: 1px solid #dee2e6; }
-    details[id] { scroll-margin-top: var(--alto-barra, 110px); }
+    details[id], #sesion { scroll-margin-top: var(--alto-barra, 110px); }
 </style>
 <script>
 document.addEventListener('DOMContentLoaded', () => {
@@ -25,7 +25,8 @@ document.addEventListener('DOMContentLoaded', () => {
     barra.querySelectorAll('[data-seccion]').forEach(boton => boton.addEventListener('click', () => {
         // Abre solo la elegida: así queda arriba y no hay que buscarla
         const elegida = document.getElementById(boton.dataset.seccion);
-        document.querySelectorAll('details[id]').forEach(d => { d.open = d === elegida; });
+        document.querySelectorAll('details[id]:not(#estrella)').forEach(d => { d.open = d === elegida; });
+        if (elegida?.id === 'estrella') elegida.open = true;
         elegida ? elegida.scrollIntoView() : scrollTo(0, 0);
     }));
 });

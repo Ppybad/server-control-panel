@@ -1,0 +1,12 @@
+{% for nota in informe.notas %}<p class="small mb-1">{{ nota }}</p>{% endfor %}
+{% for cuadro in informe.cuadros %}
+<div class="mt-3">
+    {% if cuadro.titulo %}<h6>{{ cuadro.titulo }} <span class="text-muted fw-normal">({{ cuadro.filas|length }})</span></h6>{% endif %}
+    {% if cuadro.filas|length > 8 %}<input type="search" class="form-control form-control-sm mb-2" data-buscar placeholder="Buscar" aria-label="Buscar en {{ cuadro.titulo|default:titulo }}">{% endif %}
+    <table class="table table-sm align-middle mb-0" data-ordenable>
+        <thead><tr>{% for columna in cuadro.columnas %}<th>{{ columna }}</th>{% endfor %}</tr></thead>
+        <tbody>{% for fila in cuadro.filas %}
+        <tr>{% for c in fila %}<td{% if c.orden != '' %} data-valor="{{ c.orden }}"{% endif %}{% if c.estilo == 'fuerte' %} class="fw-semibold"{% elif c.estilo == 'tenue' %} class="small text-muted text-nowrap"{% elif c.estilo == 'lista' %} class="small" style="min-width: 26rem"{% elif c.estilo == 'estado' %} class="text-nowrap"{% endif %}>{% if c.estilo == 'estado' %}{% if c.nivel %}<span class="badge {% if c.nivel.clase == 'status-error' %}bg-danger{% else %}bg-warning text-dark{% endif %}">{{ c.texto }}</span>{% else %}<span class="status-indicator status-ok"></span>{{ c.texto }}{% endif %}{% else %}{{ c.texto }}{% endif %}</td>{% endfor %}</tr>{% endfor %}</tbody>
+    </table>
+</div>
+{% endfor %}

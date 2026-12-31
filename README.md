@@ -328,14 +328,15 @@ Sección de **solo lectura** en `/shareplex/` (app `shareplex`). Cada botón eje
 
 1. Registra la central como host **SSH** en Navegación.
 2. En SharePlex, registra la central con su puerto, la ruta de `sp_ctrl` y el `SP_SYS_VARDIR`.
-3. Pulsa **Ver procesos** y **Ver colas** para formar la estrella. No hay consultas automáticas: solo se conecta al pulsar un botón.
+3. Pulsa **Ver procesos** y **Ver colas** para formar la estrella, que se puede ocultar (el navegador lo recuerda). No hay consultas automáticas: solo se conecta al pulsar un botón.
 
 - Para ver otro servidor, entra en él y pulsa **Conectar** con su usuario. La orden se envía por la entrada estándar como `show on usuario/contraseña@servidor:puerto` (si hay signos especiales, contestando a las preguntas de `sp_ctrl`). La sesión se guarda solo en memoria (`accesos.py`) y se cierra con **Cerrar sesión**, tras 15 minutos sin uso o al reiniciar. El historial dura 7 días.
 - `sp_ctrl` se usa siempre sin terminal: con ella se queda parado tras la portada.
 - Rojo: proceso con error, o pendientes de 10 minutos o más. Gris: sin datos o lectura caducada.
 - Módulos: `consulta.py` (SSH), `lector.py` (interpreta las salidas), `conexiones.py` (estrella y colores), `monitor.py` (historial y estado), `resumen.py` (agrupa eventos y ordena por gravedad).
-- Las consultas complementarias (`extras.py`) aparecen en su sección: detalle en Procesos, base de estado en Eventos, y las tarjetas Tablas replicadas e Información del sistema. `show post` se excluye porque muestra SQL con posibles datos personales.
-- **Limpiar** oculta en el panel los eventos ya leídos; no borra nada en SharePlex.
+- Las consultas complementarias (`extras.py`) aparecen en su sección: detalle en Procesos, base de estado en Eventos, y las tarjetas Tablas replicadas e Información del sistema. `show post` también está en los otros servidores, con la sesión abierta. Se muestra y se guarda completo: puede incluir SQL con datos personales.
+- En la central, Procesos, Eventos, Tablas replicadas e Información del sistema se dividen en pestañas, una por comando; en los demás servidores, Procesos tiene Todos y Post. `detalle.py`, `informes.py` y `configuracion.py` (con las piezas de `cuadros.py`) convierten las respuestas en tablas; si no reconoce la forma, se muestra el texto original.
+- Eventos separa lo nuevo de lo que ya estaba en la consulta anterior. **Marcar como revisados** los oculta para todos los que usan el panel; no borra nada en SharePlex.
 - Pruebas: `python manage.py test`
 
 ---

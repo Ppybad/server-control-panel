@@ -44,7 +44,11 @@ class Nivel(IntEnum):
 def nivel_proceso(proceso: Proceso | None) -> Nivel:
     if proceso is None:
         return Nivel.GRIS
-    estado = proceso.estado.lower()
+    return nivel_estado(proceso.estado)
+
+
+def nivel_estado(estado: str) -> Nivel:
+    estado = estado.lower()
     if 'error' in estado or 'core dumped' in estado or 'killed' in estado:
         return Nivel.ROJO
     if estado in ('running', 'idle'):

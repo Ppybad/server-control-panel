@@ -8,21 +8,20 @@
 {% elif not estado.estrella %}
 <div class="alert alert-info">Falta pulsar «Ver procesos» para formar la estrella.</div>
 {% else %}
-<div class="d-flex flex-wrap align-items-center gap-3 mb-3">
-    {% for nivel, cantidad in resumen %}
-    <span><span class="status-indicator {{ nivel.clase }}"></span><strong>{{ cantidad }}</strong> {{ nivel.etiqueta }}</span>
-    {% endfor %}
-    <span class="small text-muted ms-auto">
-        Datos de las {{ estado.central.fecha_ok|date:"H:i:s" }} (hace {% language "es" %}{{ estado.central.fecha_ok|timesince }}{% endlanguage %}). Para actualizar, pulsa los botones: recargar la página no consulta.
-    </span>
-</div>
-{% if not hay_colas %}
-<div class="alert alert-info">Falta pulsar «Ver colas» para completar la estrella.</div>
-{% elif estado.caducada %}
-<div class="alert alert-warning">Los procesos o las colas tienen más de 5 minutos, así que todo se muestra en gris. Pulsa «Ver procesos» y «Ver colas» para actualizar.</div>
-{% endif %}
-<div class="card shadow-sm mb-4">
+<details class="card shadow-sm mb-3" id="estrella" open>
+    <summary class="card-header bg-white">
+        <i class="fas fa-project-diagram text-primary mx-1"></i><strong>Estrella de conexiones</strong>
+        {% for nivel, cantidad in resumen %}
+        <span class="ms-2 text-nowrap"><span class="status-indicator {{ nivel.clase }}"></span><strong>{{ cantidad }}</strong> {{ nivel.etiqueta }}</span>
+        {% endfor %}
+        <span class="small text-muted ms-2">leído {{ estado.central.fecha_ok|date:"d/m H:i:s" }}, hace {% language "es" %}{{ estado.central.fecha_ok|timesince }}{% endlanguage %}</span>
+    </summary>
     <div class="card-body p-2">
+        {% if not hay_colas %}
+        <div class="alert alert-info m-2">Falta pulsar «Ver colas» para completar la estrella.</div>
+        {% elif estado.caducada %}
+        <div class="alert alert-warning m-2 py-2 small">En gris porque los datos tienen más de 5 minutos. Pulsa «Ver procesos» y «Ver colas» para actualizar.</div>
+        {% endif %}
         <svg class="estrella w-100" viewBox="0 0 1000 600" role="group" aria-label="Conexiones de {{ estado.estrella.central }}">
             {% for n in nodos %}<line class="linea {{ n.conexion.nivel.clase }}" x1="500" y1="290" x2="{{ n.x }}" y2="{{ n.y }}"/>{% endfor %}
             {% for n in nodos %}
@@ -38,5 +37,15 @@
             <text x="500" y="295" style="fill:#fff;font-weight:bold">{{ estado.estrella.central|truncatechars:11 }}</text>
         </svg>
     </div>
-</div>
+</details>
+<script>
+// Recuerda en este navegador si se prefiere oculta
+(() => {
+    const estrella = document.getElementById('estrella'), clave = 'shareplex-estrella';
+    try {
+        estrella.open = localStorage.getItem(clave) !== 'oculta';
+        estrella.addEventListener('toggle', () => localStorage.setItem(clave, estrella.open ? 'visible' : 'oculta'));
+    } catch { /* sin almacenamiento: siempre visible */ }
+})();
+</script>
 {% endif %}
